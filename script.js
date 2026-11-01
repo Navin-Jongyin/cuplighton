@@ -88,6 +88,13 @@ document.addEventListener('DOMContentLoaded', () => {
             window.location.href = 'showprod.html';
         };
 
+        document.querySelectorAll('a.nav-admin').forEach((link) => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                openAdmin();
+            });
+        });
+
         // Hidden keyboard shortcuts:
         // - Ctrl + Shift + A (Windows/Linux)
         // - Cmd + Shift + A (Mac)

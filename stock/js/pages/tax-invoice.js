@@ -1,6 +1,7 @@
-import { getState, persist } from "../store.js";
+import { getState } from "../store.js";
 import { toast, escapeHtml, formatMoney, formatDate, table, confirmDialog, icon } from "../ui.js";
 import { printSalesDocument } from "./invoice.js";
+import { deleteTaxInvoice, persistInvoice } from "../sales-db.js";
 
 export function render(root) {
   const s = getState();
@@ -65,15 +66,17 @@ export function render(root) {
       if (!doc) return;
       const ok = await confirmDialog(`Are you sure you want to delete tax invoice ${doc.number}?`);
       if (!ok) return;
-      const idx = s.taxInvoices.findIndex((i) => i.id === doc.id);
-      if (idx >= 0) {
-        s.taxInvoices.splice(idx, 1);
-        const inv = (s.invoices || []).find((i) => i.taxInvoiceId === doc.id);
-        if (inv) inv.taxInvoiceId = null;
-        persist(true);
-        toast("Tax invoice deleted");
-        render(root);
+      const inv = (s.invoices || []).find((i) => i.taxInvoiceId === doc.id);
+      if (inv) inv.taxInvoiceId = null;
+      try {
+        await deleteTaxInvoice(doc.id);
+        if (inv) await persistInvoice(inv);
+      } catch (err) {
+        toast(err?.message || "Failed to delete from database", "error");
+        return;
       }
+      toast("Tax invoice deleted");
+      render(root);
     };
   });
 }

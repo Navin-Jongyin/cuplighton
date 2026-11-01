@@ -6,6 +6,8 @@ import { field, toast, escapeHtml, formatMoney, formatDate, table, bindTableNav,
 import { uid, lotPickerHtml, formatLot } from "../utils.js";
 import { go } from "../router.js";
 import { createInvoiceFromQuote, printInvoice } from "./invoice.js";
+import { persistQuotation, deleteQuotation, persistInvoice } from "../sales-db.js";
+import { exportLogoUrl, EXPORT_LOGO_ALT } from "../export-brand.js";
 
 const DEFAULT_SALES_CONTACT = `Sales Contact :
 ถนัดชัย (086-588-2287 / 082-651-4424)
@@ -67,6 +69,7 @@ function renderList(root, ctx) {
         : table({
             columns: [
               { label: "Quote No", value: (r) => r.number },
+              { label: "Reference", value: (r) => r.reference || "—" },
               { label: "Customer", value: (r) => r.customerName || "—" },
               { label: "Project", value: (r) => r.projectName || "—" },
               { label: "Date", value: (r) => formatDate(r.createdAt) },
@@ -118,7 +121,13 @@ function renderList(root, ctx) {
       quote.status = "APPROVED";
       quote.approvedAt = new Date().toISOString();
       quote.invoiceId = invoice.id;
-      persist(true);
+      try {
+        await persistInvoice(invoice);
+        await persistQuotation(quote);
+      } catch (err) {
+        toast(err?.message || "Failed to save to database", "error");
+        return;
+      }
       toast(`Approved ${quote.number}. Invoice ${invoice.number} created.`);
       printInvoice(invoice.id);
       go("/invoices");
@@ -134,7 +143,12 @@ function renderList(root, ctx) {
       if (!ok) return;
       quote.status = "DECLINED";
       quote.declinedAt = new Date().toISOString();
-      persist(true);
+      try {
+        await persistQuotation(quote);
+      } catch (err) {
+        toast(err?.message || "Failed to save to database", "error");
+        return;
+      }
       toast(`Declined ${quote.number}`);
       renderList(root, ctx);
     };
@@ -148,13 +162,14 @@ function renderList(root, ctx) {
       if (!quote) return;
       const ok = await confirmDialog(`Are you sure you want to delete quotation ${quote.number}? This cannot be undone.`);
       if (!ok) return;
-      const idx = s.quotations.findIndex((q) => q.id === id);
-      if (idx >= 0) {
-        s.quotations.splice(idx, 1);
-        persist(true);
-        toast("Quotation deleted");
-        renderList(root, ctx);
+      try {
+        await deleteQuotation(id);
+      } catch (err) {
+        toast(err?.message || "Failed to delete from database", "error");
+        return;
       }
+      toast("Quotation deleted");
+      renderList(root, ctx);
     };
   });
 }
@@ -646,7 +661,7 @@ function renderForm(root, ctx) {
 
     const form = root.querySelector("#q-form");
     if (form) {
-      form.onsubmit = (e) => {
+      form.onsubmit = async (e) => {
         e.preventDefault();
         const fd = new FormData(form);
         const customerName = fd.get("customerName")?.trim();
@@ -688,14 +703,16 @@ function renderForm(root, ctx) {
         };
 
         if (existingQuote) {
-          const idx = s.quotations.findIndex((q) => q.id === existingQuote.id);
-          if (idx >= 0) {
-            s.quotations[idx] = {
-              ...existingQuote,
-              ...quotePayload,
-            };
+          const updated = {
+            ...existingQuote,
+            ...quotePayload,
+          };
+          try {
+            await persistQuotation(updated);
+          } catch (err) {
+            toast(err?.message || "Failed to save to database", "error");
+            return;
           }
-          persist(true);
           toast(`Updated quotation ${quotePayload.number}`);
           printQuotation(existingQuote.id);
           location.hash = "/quotations";
@@ -704,9 +721,12 @@ function renderForm(root, ctx) {
             id: uid("qt"),
             ...quotePayload,
           };
-          if (!s.quotations) s.quotations = [];
-          s.quotations.push(newQuote);
-          persist(true);
+          try {
+            await persistQuotation(newQuote);
+          } catch (err) {
+            toast(err?.message || "Failed to save to database", "error");
+            return;
+          }
           toast(`Saved quotation ${newQuote.number}`);
           printQuotation(newQuote.id);
           location.hash = "/quotations";
@@ -890,9 +910,10 @@ function printQuotation(id) {
         }
 
         .logo-box img {
-          height: 52px;
+          height: 56px;
           width: auto;
           object-fit: contain;
+          display: block;
         }
 
         .company-info {
@@ -1104,7 +1125,7 @@ function printQuotation(id) {
         <div class="a4-page">
           <div class="header-top">
             <div class="logo-box">
-              <img src="assets/logo.png" alt="CupLighton">
+              <img src="${exportLogoUrl()}" alt="${EXPORT_LOGO_ALT}">
             </div>
             <div class="company-info">
               <strong>Cup lighton Co.,Ltd.</strong><br>

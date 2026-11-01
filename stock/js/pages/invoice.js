@@ -1,8 +1,10 @@
-import { getState, persist } from "../store.js";
+import { getState } from "../store.js";
 import { currentUser } from "../auth.js";
 import { toast, escapeHtml, formatMoney, formatDate, table, confirmDialog, icon } from "../ui.js";
 import { uid } from "../utils.js";
 import { go } from "../router.js";
+import { persistInvoice, persistTaxInvoice, deleteInvoice, persistQuotation } from "../sales-db.js";
+import { exportLogoUrl, EXPORT_LOGO_ALT } from "../export-brand.js";
 
 const COMPANY_NAME = "Cup lighton Co.,Ltd.";
 const COMPANY_ADDR = `88/66 ถ.พุทธมณฑลสาย 2
@@ -76,7 +78,6 @@ export function createInvoiceFromQuote(quote) {
     userId: currentUser()?.id,
   };
   s.invoices.push(invoice);
-  persist(true);
   return invoice;
 }
 
@@ -126,7 +127,6 @@ export function createTaxInvoiceFromInvoice(invoice) {
     userId: currentUser()?.id,
   };
   s.taxInvoices.push(tax);
-  persist(true);
   return tax;
 }
 
@@ -198,7 +198,14 @@ export function render(root) {
       inv.paidAt = new Date().toISOString();
       const tax = createTaxInvoiceFromInvoice(inv);
       inv.taxInvoiceId = tax.id;
-      persist(true);
+      try {
+        await persistTaxInvoice(tax);
+        await persistInvoice(inv);
+      } catch (err) {
+        toast(err?.message || "Failed to save to database", "error");
+        chk.checked = false;
+        return;
+      }
       toast(`Invoice ${inv.number} paid. Tax invoice ${tax.number} created.`);
       printSalesDocument(tax, {
         title: "TAX INVOICE",
@@ -224,15 +231,17 @@ export function render(root) {
       if (!inv) return;
       const ok = await confirmDialog(`Are you sure you want to delete invoice ${inv.number}?`);
       if (!ok) return;
-      const idx = s.invoices.findIndex((i) => i.id === inv.id);
-      if (idx >= 0) {
-        s.invoices.splice(idx, 1);
-        const quote = (s.quotations || []).find((q) => q.invoiceId === inv.id);
-        if (quote) quote.invoiceId = null;
-        persist(true);
-        toast("Invoice deleted");
-        render(root);
+      const quote = (s.quotations || []).find((q) => q.invoiceId === inv.id);
+      if (quote) quote.invoiceId = null;
+      try {
+        await deleteInvoice(inv.id);
+        if (quote) await persistQuotation(quote);
+      } catch (err) {
+        toast(err?.message || "Failed to delete from database", "error");
+        return;
       }
+      toast("Invoice deleted");
+      render(root);
     };
   });
 }
@@ -327,7 +336,7 @@ export function printSalesDocument(inv, {
           position: relative; margin-bottom: 24px;
         }
         .header-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
-        .logo-box img { height: 52px; width: auto; object-fit: contain; }
+        .logo-box img { height: 56px; width: auto; object-fit: contain; display: block; }
         .company-info { text-align: right; font-size: 12.5px; line-height: 1.4; }
         .company-info strong { font-size: 14px; }
         .doc-title-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
@@ -395,7 +404,7 @@ export function printSalesDocument(inv, {
       <div class="pdf-viewer-wrap">
         <div class="a4-page">
           <div class="header-top">
-            <div class="logo-box"><img src="assets/logo.png" alt="CupLighton"></div>
+            <div class="logo-box"><img src="${exportLogoUrl()}" alt="${EXPORT_LOGO_ALT}"></div>
             <div class="company-info">
               <strong>${COMPANY_NAME}</strong><br>
               ${COMPANY_ADDR.replace(/\n/g, "<br>")}<br>

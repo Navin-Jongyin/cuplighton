@@ -4,6 +4,7 @@ import { register, start, go } from "./router.js";
 import { startHardwareScanner, onScan, focusScannerInput } from "./barcode.js";
 import { escapeHtml, icon, toast } from "./ui.js";
 import { lookupBarcode } from "./db.js";
+import { loadSalesFromFirestore } from "./sales-db.js";
 
 const isEmbed = new URLSearchParams(location.search).get("embed") === "1";
 
@@ -103,6 +104,11 @@ onScan(({ code, hit }) => {
 
 start(async (ctx) => {
   ensureSession();
+  try {
+    await loadSalesFromFirestore();
+  } catch (err) {
+    toast(err?.message || "Could not load sales documents from database", "error");
+  }
   if (ctx.path === "/login" || ctx.path.startsWith("/inventory")) {
     go("/dashboard");
     return;
