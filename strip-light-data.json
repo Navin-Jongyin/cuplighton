@@ -1,0 +1,55 @@
+{
+  "driver": {"ratedW": 350, "maxLoadW": 250},
+  "cutAllowanceCm": 4,
+  "colors": ["2700K", "3000K", "4000K", "6500K"],
+  "applications": [
+    {"id": "pool", "name": "สระว่ายน้ำ", "nameEn": "Pool", "families": ["F15", "F16"]},
+    {"id": "landscape-facade", "name": "แลนด์สเคป/ฟาซาด", "nameEn": "Landscape/Facade", "families": ["SF15", "SF16"]}
+  ],
+  "families": {
+    "F15": {"material": "PVC", "image": "images/strips/f15.jpg"},
+    "F16": {"material": "PVC", "image": "images/strips/f16.jpg"},
+    "SF15": {"material": "Silicone", "image": "images/strips/sf15.jpg"},
+    "SF16": {"material": "Silicone", "image": "images/strips/sf16.jpg"}
+  },
+  "commonSpecs": {
+    "cri": ">80, >90",
+    "beamAngle": "120°",
+    "lumenMaintenance": "70,000 hours L70 @ 25°C / 50,000 hours L70 @ 50°C",
+    "installationTemperature": "0°C to 50°C",
+    "operatingTemperature": "-25°C to 50°C",
+    "warranty": "3 years",
+    "ipRating": "IP68, wet location, submersible <2 m"
+  },
+  "models": [
+    {"id": "f16-8w", "family": "F16", "name": "F16 8W/m", "voltage": 24, "powerPerMetre": 8, "ledsPerMetre": 128, "ledsPerCut": 16, "unitCm": 8.333333333333334, "cutText": "83.3 mm", "bendMm": 120, "led": "2835", "singleFeedMax": 10, "doubleFeedMax": 20, "note": "Datasheet conflict: 16 of 128 LEDs/m is 125 mm, but it states 83.3 mm. unitCm uses the stated length until Olympia confirms."},
+    {"id": "f16", "family": "F16", "name": "F16 10W/m", "voltage": 24, "powerPerMetre": 10, "ledsPerMetre": 120, "ledsPerCut": 2, "cutText": "16.67 mm", "bendMm": 120, "led": "2835", "singleFeedMax": 10, "doubleFeedMax": 20},
+    {"id": "f16-15w", "family": "F16", "name": "F16 15W/m", "voltage": 24, "powerPerMetre": 15, "ledsPerMetre": 84, "ledsPerCut": 7, "cutText": "83.3 mm", "bendMm": 120, "led": "5050", "singleFeedMax": 8, "doubleFeedMax": 16},
+    {"id": "f15-5w", "family": "F15", "name": "F15 5W/m", "voltage": 24, "powerPerMetre": 5, "ledsPerMetre": 72, "ledsPerCut": 12, "cutText": "166.7 mm", "bendMm": 80, "led": "3528", "singleFeedMax": 15, "doubleFeedMax": 30},
+    {"id": "f15-10w", "family": "F15", "name": "F15 10W/m", "voltage": 24, "voltageText": "24V DC (Built In Constant Current)", "powerPerMetre": 10, "ledsPerMetre": 72, "ledsPerCut": 6, "cutText": "83.3 mm", "bendMm": 80, "led": "3528", "singleFeedMax": 15, "doubleFeedMax": 30},
+    {"id": "f15-12w", "family": "F15", "name": "F15 12W/m", "voltage": 24, "powerPerMetre": 12, "ledsPerMetre": 60, "ledsPerCut": 6, "cutText": "100 mm", "bendMm": 80, "led": "5050", "singleFeedMax": 10, "doubleFeedMax": 20},
+    {"id": "f15-13w", "family": "F15", "name": "F15 13W/m", "voltage": 24, "powerPerMetre": 13, "ledsPerMetre": 72, "ledsPerCut": 2, "cutText": "27.7 mm", "bendMm": 80, "led": "5050", "singleFeedMax": 10, "doubleFeedMax": 20},
+    {"id": "f15-15w", "family": "F15", "name": "F15 15W/m", "voltage": 24, "powerPerMetre": 15, "ledsPerMetre": 84, "ledsPerCut": 7, "cutText": "83.3 mm", "bendMm": 80, "led": "5050", "singleFeedMax": 8, "doubleFeedMax": 16},
+    {"id": "sf16-8w", "family": "SF16", "name": "SF16 8W/m", "voltage": 24, "powerPerMetre": 8, "ledsPerMetre": 128, "ledsPerCut": 16, "unitCm": 8.333333333333334, "cutText": "83.3 mm", "bendMm": 120, "led": "2835", "singleFeedMax": 10, "doubleFeedMax": 20, "note": "Datasheet conflict: 16 of 128 LEDs/m is 125 mm, but it states 83.3 mm. unitCm uses the stated length until Olympia confirms."},
+    {"id": "sf16", "family": "SF16", "name": "SF16 10W/m", "voltage": 24, "powerPerMetre": 10, "ledsPerMetre": 120, "ledsPerCut": 2, "cutText": "16.67 mm", "bendMm": 120, "led": "2835", "singleFeedMax": 10, "doubleFeedMax": 20},
+    {"id": "sf16-15w", "family": "SF16", "name": "SF16 15W/m", "voltage": 24, "powerPerMetre": 15, "ledsPerMetre": 84, "ledsPerCut": 7, "cutText": "83.3 mm", "bendMm": 120, "led": "5050", "singleFeedMax": 8, "doubleFeedMax": 16},
+    {"id": "sf15-5w", "family": "SF15", "name": "SF15 5W/m", "voltage": 24, "powerPerMetre": 5, "ledsPerMetre": 72, "ledsPerCut": 12, "cutText": "166.7 mm", "bendMm": 80, "led": "3528", "singleFeedMax": 15, "doubleFeedMax": 30},
+    {"id": "sf15-10w", "family": "SF15", "name": "SF15 10W/m", "voltage": 24, "voltageText": "24V DC (Built In Constant Current)", "powerPerMetre": 10, "ledsPerMetre": 72, "ledsPerCut": 6, "cutText": "83.3 mm", "bendMm": 80, "led": "3528", "singleFeedMax": 15, "doubleFeedMax": 30},
+    {"id": "sf15-12w", "family": "SF15", "name": "SF15 12W/m", "voltage": 24, "powerPerMetre": 12, "ledsPerMetre": 60, "ledsPerCut": 6, "cutText": "100 mm", "bendMm": 80, "led": "5050", "singleFeedMax": 10, "doubleFeedMax": 20},
+    {"id": "sf15-13w", "family": "SF15", "name": "SF15 13W/m", "voltage": 24, "powerPerMetre": 13, "ledsPerMetre": 72, "ledsPerCut": 2, "cutText": "27.7 mm", "bendMm": 80, "led": "5050", "singleFeedMax": 10, "doubleFeedMax": 20},
+    {"id": "sf15-15w", "family": "SF15", "name": "SF15 15W/m", "voltage": 24, "powerPerMetre": 15, "ledsPerMetre": 84, "ledsPerCut": 7, "cutText": "83.3 mm", "bendMm": 80, "led": "5050", "singleFeedMax": 8, "doubleFeedMax": 16}
+  ],
+  "connectors": [
+    {"id": "direct", "name": "Direct Entry", "model": "MJ-16-A-D", "detail": "สายออกตรงจากปลายเส้น", "application": "landscape-facade", "assembly": "ประกอบจากโรงงาน, IP67", "assemblyEn": "Factory assembled, IP67", "endCap": "End Cap"},
+    {"id": "side", "name": "Side Entry", "model": "MJ-16-A-S", "detail": "สายออกด้านข้าง", "application": "landscape-facade", "assembly": "ประกอบจากโรงงาน, IP67", "assemblyEn": "Factory assembled, IP67", "endCap": "End Cap"},
+    {"id": "bottom", "name": "Bottom Entry", "model": "MJ-16-A-B", "detail": "สายออกด้านล่าง", "application": "landscape-facade", "assembly": "ประกอบจากโรงงาน, IP67", "assemblyEn": "Factory assembled, IP67", "endCap": "End Cap"},
+    {"id": "l-shape", "name": "L Shape Entry", "model": "MJ-16-A-L", "detail": "สายพับกลับใต้ไฟเส้น", "application": "landscape-facade", "assembly": "ประกอบจากโรงงาน, IP67", "assemblyEn": "Factory assembled, IP67", "endCap": "End Cap"},
+    {"id": "diy-snap", "application": "landscape-facade", "retired": true, "name": "DIY Snap", "model": "DIY-SN-FR-16-D-01/02-A", "detail": "แบบกดล็อก", "assembly": "ประกอบหน้างาน", "assemblyEn": "Fitted on site", "endCap": "DIY Snap End Cap (DIY-SN-END-16-D-01/02)"},
+    {"id": "diy-screw", "application": "landscape-facade", "retired": true, "name": "DIY Screw", "model": "DIY-SC-FR-16-D-01/02-A", "detail": "แบบยึดด้วยสกรู", "assembly": "ประกอบหน้างาน", "assemblyEn": "Fitted on site", "endCap": "DIY Screw End Cap (DIY-SC-END-16)"},
+    {"id": "pool-v1-direct", "name": "Direct Entry V1", "model": "MJ-16PLV1-A-D", "detail": "ตัวเรือนแบบบาง สายออกตรงจากปลายเส้น", "application": "pool", "assembly": "ประกอบจากโรงงาน, IP69 + IP68", "assemblyEn": "Factory assembled, IP69 + IP68", "endCap": "End Cap for MJ-16PLV1"},
+    {"id": "pool-v1-bottom", "name": "Bottom Entry V1", "model": "MJ-16PLV1-A-B", "detail": "ตัวเรือนแบบบาง สายออกด้านล่าง", "application": "pool", "assembly": "ประกอบจากโรงงาน, IP69 + IP68", "assemblyEn": "Factory assembled, IP69 + IP68", "endCap": "End Cap for MJ-16PLV1"},
+    {"id": "pool-direct", "name": "Direct Entry", "model": "MJ-16PL-A-D", "detail": "สายออกตรงจากปลายเส้น", "application": "pool", "assembly": "ประกอบจากโรงงาน, IP69 + IP68", "assemblyEn": "Factory assembled, IP69 + IP68", "endCap": "End Cap for MJ-16PL", "setbackCm": 4, "endCapSetbackCm": 3},
+    {"id": "pool-side", "name": "Side Entry", "model": "MJ-16PL-A-S", "detail": "สายออกด้านข้าง", "application": "pool", "assembly": "ประกอบจากโรงงาน, IP69 + IP68", "assemblyEn": "Factory assembled, IP69 + IP68", "endCap": "End Cap for MJ-16PL", "setbackCm": 4, "endCapSetbackCm": 3},
+    {"id": "pool-bottom", "name": "Bottom Entry", "model": "MJ-16PL-A-B", "detail": "สายออกด้านล่าง", "application": "pool", "assembly": "ประกอบจากโรงงาน, IP69 + IP68", "assemblyEn": "Factory assembled, IP69 + IP68", "endCap": "End Cap for MJ-16PL", "setbackCm": 4, "endCapSetbackCm": 3}
+  ]
+}

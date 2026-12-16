@@ -3,62 +3,17 @@
  * Shared by form.html (customer form) and showprod.html (admin > Strip Light).
  */
 
-// Strip light models, with the values from their datasheets ("Technical Parameters").
-// Each family comes in several versions, told apart by their power per metre.
-const f15 = (values) => ({ family: "F15", voltage: 24, bendMm: 80, name: `F15 ${values.powerPerMetre}W/m`, ...values });
-const f16 = (values) => ({ family: "F16", voltage: 24, bendMm: 120, name: `F16 ${values.powerPerMetre}W/m`, ...values });
+// All product data is in strip-light-data.json: models, colours, connectors, driver and shared specs.
+// "no-cache" makes browsers check for a newer file, so edits show up straight away.
+const response = await fetch(new URL("strip-light-data.json", import.meta.url), { cache: "no-cache" });
+if (!response.ok) throw new Error(`strip-light-data.json could not be loaded (${response.status})`);
+const DATA = await response.json();
 
-const F_MODELS = [
-  f16({
-    // The datasheet contradicts itself: 16 of 128 LEDs/m is 125 mm, but it states 83.3 mm.
-    // The stated length is used until the supplier confirms which value is right.
-    id: "f16-8w", powerPerMetre: 8, ledsPerMetre: 128, ledsPerCut: 16, unitCm: 25 / 3,
-    cutText: "83.3 mm", led: "2835", singleFeedMax: 10, doubleFeedMax: 20,
-  }),
-  f16({
-    id: "f16", powerPerMetre: 10, ledsPerMetre: 120, ledsPerCut: 2, // id kept from when this was the only model
-    cutText: "16.67 mm", led: "2835", singleFeedMax: 10, doubleFeedMax: 20,
-  }),
-  f16({
-    id: "f16-15w", powerPerMetre: 15, ledsPerMetre: 84, ledsPerCut: 7,
-    cutText: "83.3 mm", led: "5050", singleFeedMax: 8, doubleFeedMax: 16,
-  }),
-  f15({
-    id: "f15-5w", powerPerMetre: 5, ledsPerMetre: 72, ledsPerCut: 12,
-    cutText: "166.7 mm", led: "3528", singleFeedMax: 15, doubleFeedMax: 30,
-  }),
-  f15({
-    id: "f15-10w", powerPerMetre: 10, ledsPerMetre: 72, ledsPerCut: 6,
-    cutText: "83.3 mm", led: "3528", singleFeedMax: 15, doubleFeedMax: 30,
-    voltageText: "24V DC (Built In Constant Current)",
-  }),
-  f15({
-    id: "f15-12w", powerPerMetre: 12, ledsPerMetre: 60, ledsPerCut: 6,
-    cutText: "100 mm", led: "5050", singleFeedMax: 10, doubleFeedMax: 20,
-  }),
-  f15({
-    id: "f15-13w", powerPerMetre: 13, ledsPerMetre: 72, ledsPerCut: 2,
-    cutText: "27.7 mm", led: "5050", singleFeedMax: 10, doubleFeedMax: 20,
-  }),
-  f15({
-    id: "f15-15w", powerPerMetre: 15, ledsPerMetre: 84, ledsPerCut: 7,
-    cutText: "83.3 mm", led: "5050", singleFeedMax: 8, doubleFeedMax: 16,
-  }),
-];
+/** Every strip light version. Saved submissions refer to the ids, so never change or reuse one. */
+export const MODELS = DATA.models;
 
-// SF15 and SF16 (landscape/facade) have the same versions and values as F15 and F16 (pool).
-export const MODELS = [
-  ...F_MODELS,
-  ...F_MODELS.map((m) => ({ ...m, id: `s${m.id}`, family: `S${m.family}`, name: `S${m.name}` })),
-];
-
-// Material and photo of each model.
-export const FAMILY_INFO = {
-  F15: { material: "PVC", image: "images/strips/f15.jpg" },
-  F16: { material: "PVC", image: "images/strips/f16.jpg" },
-  SF15: { material: "Silicone", image: "images/strips/f15.jpg" },
-  SF16: { material: "Silicone", image: "images/strips/f16.jpg" },
-};
+/** Material and photo of each model family. */
+export const FAMILY_INFO = DATA.families;
 
 export const DEFAULT_MODEL = MODELS.find((m) => m.id === "f16");
 
@@ -68,13 +23,13 @@ export function modelOf(item) {
 }
 
 /** Light colours offered for every model. */
-export const COLORS = ["2700K", "3000K", "4000K", "6500K"];
+export const COLORS = DATA.colors;
 
-// Not from the datasheet: Cuplighton supplies 350W drivers and loads each one to 250W at most.
-export const DRIVER = { ratedW: 350, maxLoadW: 250 };
+// Cuplighton supplies 350W drivers and loads each one to 250W at most.
+export const DRIVER = DATA.driver;
 
-// Not from the datasheet: taken off the area length before working out the cutting units.
-export const CUT_ALLOWANCE_CM = 4;
+// Taken off the area length before working out the cutting units.
+export const CUT_ALLOWANCE_CM = DATA.cutAllowanceCm;
 
 export const MAX_LENGTH = 10000; // m, guards against typing errors
 
@@ -187,6 +142,7 @@ export function minLengthM(model) {
 
 /** Datasheet table of a model as [title, rows] groups. */
 export function specGroups(model) {
+  const common = DATA.commonSpecs;
   return [
     [model.name, []],
     ["Electrical", [
@@ -201,19 +157,19 @@ export function specGroups(model) {
     ]],
     ["Output", [
       ["LED light", `Epistar SMD LED ${model.led}`],
-      ["CRI", ">80, >90"],
+      ["CRI", common.cri],
       ["Max run length, single feed", `${model.singleFeedMax} m`],
       ["Max run length, double feed", `${model.doubleFeedMax} m`],
-      ["Beam angle", "120°"],
-      ["Lumen maintenance", "70,000 hours L70 @ 25°C / 50,000 hours L70 @ 50°C"],
+      ["Beam angle", common.beamAngle],
+      ["Lumen maintenance", common.lumenMaintenance],
     ]],
     ["Temperature ranges", [
-      ["Installation", "0°C to 50°C"],
-      ["Operating", "-25°C to 50°C"],
+      ["Installation", common.installationTemperature],
+      ["Operating", common.operatingTemperature],
     ]],
     ["Dependability", [
-      ["Warranty", "3 years"],
-      ["IP rating", "IP68, wet location, submersible <2 m"],
+      ["Warranty", common.warranty],
+      ["IP rating", common.ipRating],
     ]],
   ];
 }
@@ -223,64 +179,10 @@ export function modelsIn(items) {
   return [...new Set(items.map(modelOf))];
 }
 
-// Power connectors for the F16 strip, from the datasheet (pages 3 to 5).
-// One is needed at every feed point; an end cap closes each end that is not fed.
-const MOULDED = {
-  application: "landscape-facade",
-  assembly: "ประกอบจากโรงงาน, IP67",
-  assemblyEn: "Factory assembled, IP67",
-  endCap: "End Cap",
-};
-
-// Pool connectors come in two housings, each with its own end cap.
-const POOL_V1 = {
-  application: "pool",
-  assembly: "ประกอบจากโรงงาน, IP69 + IP68",
-  assemblyEn: "Factory assembled, IP69 + IP68",
-  endCap: "End Cap for MJ-16PLV1",
-};
-const POOL = {
-  ...POOL_V1,
-  endCap: "End Cap for MJ-16PL",
-  // Neither the connector nor its end cap fits in the rail, so both need space.
-  setbackCm: 4,
-  endCapSetbackCm: 3,
-};
-
-export const CONNECTORS = [
-  { id: "direct", name: "Direct Entry", model: "MJ-16-A-D", detail: "สายออกตรงจากปลายเส้น", ...MOULDED },
-  { id: "side", name: "Side Entry", model: "MJ-16-A-S", detail: "สายออกด้านข้าง", ...MOULDED },
-  { id: "bottom", name: "Bottom Entry", model: "MJ-16-A-B", detail: "สายออกด้านล่าง", ...MOULDED },
-  { id: "l-shape", name: "L Shape Entry", model: "MJ-16-A-L", detail: "สายพับกลับใต้ไฟเส้น", ...MOULDED },
-  // No longer offered; kept so that earlier submissions still show their connector.
-  {
-    id: "diy-snap",
-    application: "landscape-facade",
-    retired: true,
-    name: "DIY Snap",
-    model: "DIY-SN-FR-16-D-01/02-A",
-    detail: "แบบกดล็อก",
-    assembly: "ประกอบหน้างาน",
-    assemblyEn: "Fitted on site",
-    endCap: "DIY Snap End Cap (DIY-SN-END-16-D-01/02)",
-  },
-  {
-    id: "diy-screw",
-    application: "landscape-facade",
-    retired: true,
-    name: "DIY Screw",
-    model: "DIY-SC-FR-16-D-01/02-A",
-    detail: "แบบยึดด้วยสกรู",
-    assembly: "ประกอบหน้างาน",
-    assemblyEn: "Fitted on site",
-    endCap: "DIY Screw End Cap (DIY-SC-END-16)",
-  },
-  { id: "pool-v1-direct", name: "Direct Entry V1", model: "MJ-16PLV1-A-D", detail: "ตัวเรือนแบบบาง สายออกตรงจากปลายเส้น", ...POOL_V1 },
-  { id: "pool-v1-bottom", name: "Bottom Entry V1", model: "MJ-16PLV1-A-B", detail: "ตัวเรือนแบบบาง สายออกด้านล่าง", ...POOL_V1 },
-  { id: "pool-direct", name: "Direct Entry", model: "MJ-16PL-A-D", detail: "สายออกตรงจากปลายเส้น", ...POOL },
-  { id: "pool-side", name: "Side Entry", model: "MJ-16PL-A-S", detail: "สายออกด้านข้าง", ...POOL },
-  { id: "pool-bottom", name: "Bottom Entry", model: "MJ-16PL-A-B", detail: "สายออกด้านล่าง", ...POOL },
-];
+// One connector is needed at every feed point; an end cap closes each end that is not fed.
+// setbackCm and endCapSetbackCm: space to leave when the part does not fit in the rail.
+// retired: no longer offered, but kept so that earlier submissions still show their connector.
+export const CONNECTORS = DATA.connectors;
 
 export function connectorsFor(applicationId) {
   return CONNECTORS.filter((c) => c.application === applicationId && !c.retired);
@@ -291,10 +193,7 @@ export function findConnector(id) {
 }
 
 // Where the strip light will be used. This decides which models and connectors are offered.
-export const APPLICATIONS = [
-  { id: "pool", name: "สระว่ายน้ำ", nameEn: "Pool", families: ["F15", "F16"] },
-  { id: "landscape-facade", name: "แลนด์สเคป/ฟาซาด", nameEn: "Landscape/Facade", families: ["SF15", "SF16"] },
-];
+export const APPLICATIONS = DATA.applications;
 
 export function findApplication(id) {
   return APPLICATIONS.find((a) => a.id === id) || null;
