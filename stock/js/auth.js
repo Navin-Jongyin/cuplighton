@@ -8,7 +8,7 @@ export function currentUser() {
   return s.users.find((u) => u.id === s.session.userId && u.active) || null;
 }
 
-/** Open app without PIN login — default admin session */
+/** Default staff user. Access itself is checked by requireAdmin() in app.js. */
 export function ensureSession() {
   if (currentUser()) return currentUser();
   const s = getState();

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="auth-pending">
 
 <head>
   <meta charset="UTF-8">
@@ -7,6 +7,8 @@
   <title>Admin Panel</title>
 
   <style>
+    .auth-pending body { visibility: hidden; }
+
     @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&display=swap');
 
     :root {
@@ -767,23 +769,17 @@
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { app, requireAdmin, logOut } from "./admin-auth.js";
     import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, getDoc, updateDoc }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
     import { getStorage, ref, uploadBytes, getDownloadURL }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
     import { listRecords, deleteRecord, openReport, referenceOf, findApplication, findConnector, recordItems, modelOf, quantityOf, totalOf, formatNumber, formatDate } from "./strip-light.js";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyD8JyqoRLjwn93CsL9iOkZ8w79VT2OU5VI",
-      authDomain: "cuplighton-72192.firebaseapp.com",
-      projectId: "cuplighton-72192",
-      storageBucket: "cuplighton-72192.firebasestorage.app",
-      messagingSenderId: "60391723671",
-      appId: "1:60391723671:web:fc2b7b509b99b595f74fd2"
-    };
+    // Nothing below runs, and the page stays hidden, until an admin is logged in.
+    await requireAdmin("login.html" + location.hash);
+    document.documentElement.classList.remove("auth-pending");
 
-    const app     = initializeApp(firebaseConfig);
     const db      = getFirestore(app);
     const storage = getStorage(app);
 
@@ -807,23 +803,10 @@
       return "";
     }
 
-    // ── Auth Guard (sessionStorage with simple expiry) ──
-    const loginAtMs = Number(sessionStorage.getItem('adminLoginAt') || 0);
-    const sessionValid = sessionStorage.getItem('isAdmin') === 'true'
-      && Number.isFinite(loginAtMs)
-      && (Date.now() - loginAtMs) < (8 * 60 * 60 * 1000);
-
-    if (!sessionValid) {
-      sessionStorage.removeItem('isAdmin');
-      sessionStorage.removeItem('adminLoginAt');
-      window.location.href = 'index.html';
-    }
-
     // ── Logout Button ──
     document.getElementById('logout-btn').addEventListener('click', () => {
-      sessionStorage.removeItem('isAdmin');
-      sessionStorage.removeItem('adminLoginAt');
-      window.location.href = 'index.html';
+      logOut();
+      window.location.replace('index.html');
     });
 
     const subcategories = {

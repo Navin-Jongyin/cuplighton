@@ -1,3 +1,4 @@
+import { requireAdmin } from "../../admin-auth.js";
 import { loadStore } from "./store.js";
 import { ensureSession, can } from "./auth.js";
 import { register, start, go } from "./router.js";
@@ -7,6 +8,9 @@ import { lookupBarcode } from "./db.js";
 import { loadSalesFromFirestore } from "./sales-db.js";
 
 const isEmbed = new URLSearchParams(location.search).get("embed") === "1";
+
+// Nothing below runs until an admin is logged in.
+await requireAdmin("../login.html");
 
 loadStore();
 ensureSession();

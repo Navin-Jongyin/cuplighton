@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Admin Login | Cuplighton</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.5rem;
+            background: linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 100%); }
+        .login-card { width: 100%; max-width: 420px; }
+        .login-card img { height: 48px; width: auto; margin: 0 auto 1.5rem; }
+        .login-card h1 { font-size: 1.75rem; text-align: center; margin-bottom: 1.5rem; }
+        .login-error { color: #b91c1c; margin-top: 1rem; }
+        .login-back { display: block; text-align: center; margin-top: 1.5rem; color: var(--text-secondary); }
+        .login-card .btn:disabled { opacity: 0.6; cursor: wait; }
+    </style>
+</head>
+
+<body>
+    <main class="login-page">
+        <div class="contact-form login-card">
+            <img src="images/logo/export-logo.png" alt="Cuplighton">
+            <h1>Admin Login</h1>
+            <form id="login-form">
+                <div class="form-group">
+                    <label class="form-label" for="admin-id">Admin ID</label>
+                    <input class="form-input" id="admin-id" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="password">Password</label>
+                    <input class="form-input" id="password" type="password" autocomplete="current-password" required>
+                </div>
+                <button type="submit" class="btn btn-primary" id="login-btn">Log in</button>
+                <p class="login-error" id="login-error" role="alert" hidden></p>
+            </form>
+            <a class="login-back" href="index.html">← Back to website</a>
+        </div>
+    </main>
+
+    <script type="module">
+        import { isLoggedIn, logIn } from "./admin-auth.js";
+
+        // The hash only says which admin section to open, so it is safe to pass on.
+        const openAdminPanel = () => location.replace("showprod.html" + location.hash);
+
+        const form = document.getElementById("login-form");
+        const button = document.getElementById("login-btn");
+        const password = document.getElementById("password");
+        const errorText = document.getElementById("login-error");
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            errorText.hidden = true;
+            button.disabled = true;
+            button.textContent = "Logging in...";
+            try {
+                if (await logIn(document.getElementById("admin-id").value, password.value)) {
+                    openAdminPanel();
+                    return;
+                }
+                errorText.textContent = "Wrong Admin ID or password.";
+            } catch (err) {
+                console.error(err);
+                errorText.textContent = "Could not check the login. Please check your internet and try again.";
+            }
+            errorText.hidden = false;
+            button.disabled = false;
+            button.textContent = "Log in";
+            password.select();
+        });
+
+        if (isLoggedIn()) openAdminPanel();
+    </script>
+</body>
+
+</html>

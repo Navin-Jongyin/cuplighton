@@ -82,18 +82,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function initializeHiddenAdminAccess() {
+        // showprod.html sends anyone who is not signed in to login.html.
         const openAdmin = () => {
-            sessionStorage.setItem('isAdmin', 'true');
-            sessionStorage.setItem('adminLoginAt', String(Date.now()));
             window.location.href = 'showprod.html';
         };
-
-        document.querySelectorAll('a.nav-admin').forEach((link) => {
-            link.addEventListener('click', (e) => {
-                e.preventDefault();
-                openAdmin();
-            });
-        });
 
         // Hidden keyboard shortcuts:
         // - Ctrl + Shift + A (Windows/Linux)
