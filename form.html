@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>คำนวณไฟเส้น | Cuplighton</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        /* Thai letters come from Sarabun; they need taller lines and normal spacing. */
+        main { font-family: 'Outfit', 'Sarabun', sans-serif; }
+        main h1, main h2, main h3 { line-height: 1.4; letter-spacing: normal; }
+        main .btn { font-family: inherit; letter-spacing: normal; }
+        .strip-hero { min-height: 0; padding: 4rem 2rem; }
+        .strip-section { padding-bottom: 4rem; }
+        .strip-table { width: 100%; border-collapse: collapse; }
+        .strip-table td { padding: 0.6rem 0; border-bottom: 1px solid rgba(0, 0, 0, 0.08); vertical-align: top; }
+        .strip-table td:last-child { text-align: right; padding-left: 1rem; }
+        .strip-results td:last-child { font-weight: 700; }
+        .strip-table th { text-align: left; padding: 1.25rem 0 0.4rem; border-bottom: 2px solid var(--accent-gold); }
+        .strip-card:hover { transform: none; }
+        #done-reference { overflow-wrap: anywhere; }
+        .strip-message { margin-top: 1rem; color: #b91c1c; }
+        .strip-done .btn { width: 100%; margin-top: 1rem; }
+        .strip-options { border: 0; }
+        .strip-item { border: 2px solid rgba(0, 0, 0, 0.1); border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+        .strip-item .strip-options:last-child { margin-bottom: 0; }
+        .strip-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 0.75rem; }
+        .strip-choices img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; margin-bottom: 0.5rem; }
+        .strip-family .strip-option-card { display: flex; flex-direction: column; justify-content: center; padding: 0.5rem; }
+        .strip-choices small { display: block; font-weight: 400; color: var(--text-secondary); }
+        .strip-applications { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+        .strip-applications .strip-option-card, .strip-choices .strip-option-card { padding: 0.875rem 0.5rem; text-align: center; font-size: 0.95rem;
+            font-weight: 600; color: var(--text-primary); }
+        .strip-remark { margin-top: 0.75rem; padding: 0.75rem 1rem; border-left: 4px solid var(--accent-gold);
+            background: #fff8e1; font-size: 0.9rem; }
+        .strip-item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .strip-item-head h3 { font-size: 1.15rem; }
+        .strip-remove { border: 0; background: none; padding: 0.4rem; color: #b91c1c; font: inherit; font-size: 0.9rem;
+            text-decoration: underline; cursor: pointer; }
+        .strip-add { width: 100%; margin-bottom: 1rem; border-style: dashed; }
+        .strip-options-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.75rem; }
+        .strip-option { position: relative; cursor: pointer; }
+        .strip-option input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+        .strip-option-card { display: block; height: 100%; border: 2px solid rgba(0, 0, 0, 0.1); border-radius: 10px;
+            overflow: hidden; font-size: 0.8rem; line-height: 1.4; color: var(--text-secondary); }
+        .strip-option-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+        .strip-option-text { display: block; padding: 0.6rem 0.75rem; overflow-wrap: anywhere; }
+        .strip-option-text strong { display: block; font-size: 0.95rem; color: var(--text-primary); }
+        .strip-option input:checked + .strip-option-card { border-color: var(--accent-gold); background: #fff8e1; }
+        .strip-option input:focus-visible + .strip-option-card { outline: 3px solid var(--text-primary); outline-offset: 2px; }
+        @media (max-width: 600px) { .strip-options-grid { grid-template-columns: 1fr 1fr; } }
+        [hidden] { display: none !important; }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navigation -->
+    <header class="header">
+        <div class="container nav flex">
+            <a href="index.html" class="logo">
+                <img src="images/Logo/logo.png" alt="Logo">
+            </a>
+            <nav>
+                <ul class="flex nav-links">
+                    <li><a href="index.html" class="nav-link" data-i18n="nav.home">Home</a></li>
+                    <li><a href="about.html" class="nav-link" data-i18n="nav.about">About</a></li>
+                    <li><a href="products.html" class="nav-link" data-i18n="nav.products">Products</a></li>
+                    <li><a href="services.html" class="nav-link" data-i18n="nav.services">Services</a></li>
+                    <li><a href="contact.html" class="nav-link" data-i18n="nav.contact">Contact</a></li>
+                    <li><a href="form.html" class="nav-link active" data-i18n="nav.form">Form</a></li>
+                    <li><a href="showprod.html" class="nav-link nav-admin">Admin</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main lang="th" style="padding-top: var(--header-height);">
+        <section class="contact-hero strip-hero">
+            <div class="container text-center">
+                <h1 class="contact-hero-title">คำนวณไฟเส้น</h1>
+                <p class="contact-hero-subtitle">กรอกความยาวพื้นที่ เพื่อดูความยาวไฟเส้น กำลังไฟ
+                    และจุดจ่ายไฟที่ต้องใช้</p>
+            </div>
+        </section>
+
+        <section class="strip-section">
+            <div class="container">
+                <div class="contact-grid">
+                    <div class="contact-form">
+                        <form id="strip-form">
+                            <h2 class="contact-form-title">รายละเอียดโครงการ</h2>
+                            <div class="form-group">
+                                <label class="form-label" for="company">บริษัท</label>
+                                <input class="form-input" id="company" maxlength="200" autocomplete="organization" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="projectName">ชื่อโครงการ</label>
+                                <input class="form-input" id="projectName" maxlength="200" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="responsiblePerson">ผู้รับผิดชอบ</label>
+                                <input class="form-input" id="responsiblePerson" maxlength="200" autocomplete="name" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="phone">เบอร์โทรศัพท์ผู้รับผิดชอบ</label>
+                                <input class="form-input" id="phone" type="tel" autocomplete="tel" maxlength="20"
+                                    pattern="[0-9+\-\(\) ]{9,20}" title="กรุณากรอกเบอร์โทรศัพท์อย่างน้อย 9 หลัก"
+                                    placeholder="เช่น 081-234-5678" required>
+                            </div>
+                            <div id="strip-items"></div>
+                            <button type="button" class="btn strip-add" id="add-btn">+ เพิ่มไฟเส้น</button>
+                            <button type="submit" class="btn btn-primary" id="submit-btn">ส่งข้อมูล</button>
+                            <p class="strip-message" id="form-error" role="alert" hidden></p>
+                        </form>
+
+                        <template id="strip-item-template">
+                            <div class="strip-item" role="group">
+                                <div class="strip-item-head">
+                                    <h3></h3>
+                                    <button type="button" class="strip-remove">ลบ</button>
+                                </div>
+                                <fieldset class="form-group strip-options">
+                                    <legend class="form-label">การใช้งาน</legend>
+                                    <div class="strip-applications"></div>
+                                </fieldset>
+                                <fieldset class="form-group strip-options strip-family" hidden>
+                                    <legend class="form-label">รุ่น</legend>
+                                    <div class="strip-choices"></div>
+                                </fieldset>
+                                <fieldset class="form-group strip-options strip-version" hidden>
+                                    <legend class="form-label">กำลังไฟ</legend>
+                                    <div class="strip-choices"></div>
+                                </fieldset>
+                                <fieldset class="form-group strip-options strip-color" hidden>
+                                    <legend class="form-label">สีของแสง</legend>
+                                    <div class="strip-choices"></div>
+                                </fieldset>
+                                <div class="form-group">
+                                    <label class="form-label">ความยาวพื้นที่ (เมตร)</label>
+                                    <input class="form-input strip-length" type="number" inputmode="decimal" min="0.06"
+                                        max="10000" step="any" placeholder="เช่น 12.5" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label strip-quantity-label">จำนวน (เส้น)</label>
+                                    <input class="form-input strip-quantity" type="number" inputmode="numeric" min="1"
+                                        max="1000" step="1" value="1" required>
+                                </div>
+                                <fieldset class="form-group strip-options">
+                                    <legend class="form-label">หัวต่อสายไฟ</legend>
+                                    <p class="strip-options-empty">กรุณาเลือกการใช้งานก่อน</p>
+                                    <div class="strip-options-grid"></div>
+                                    <div role="status"><p class="strip-remark" hidden></p></div>
+                                </fieldset>
+                            </div>
+                        </template>
+
+                        <div class="strip-done" id="strip-done" tabindex="-1" hidden>
+                            <h2 class="contact-form-title">ส่งข้อมูลเรียบร้อยแล้ว</h2>
+                            <p>หมายเลขอ้างอิงของคุณคือ <strong id="done-reference"></strong></p>
+                            <button type="button" class="btn btn-primary" id="export-btn">บันทึก PDF</button>
+                            <button type="button" class="btn" id="new-btn">คำนวณใหม่</button>
+                        </div>
+                    </div>
+
+                    <div class="contact-info">
+                        <div class="contact-info-item strip-card">
+                            <h3>ผลการคำนวณ</h3>
+                            <p id="results-empty">เลือกการใช้งาน รุ่น และกรอกความยาวเพื่อดูผลการคำนวณ</p>
+                            <table class="strip-table strip-results" id="results" aria-live="polite" hidden></table>
+                            <p class="contact-info-note">จำนวนหน่วยตัด = (ความยาวพื้นที่เป็น ซม. - 4) ÷ ความยาวหน่วยตัดของรุ่น ปัดเศษลง
+                                โดยคำนวณไฟเส้นแต่ละเส้นเป็นแนวต่อเนื่องแนวเดียว</p>
+                        </div>
+                        <div class="contact-info-item strip-card" lang="en">
+                            <h3>Technical Parameters</h3>
+                            <table class="strip-table" id="specs"></table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="logo" style="margin-bottom: 1rem;">CUPLIGHT<span>ON</span></div>
+            <ul class="flex footer-links">
+                <li><a href="index.html" class="nav-link">Home</a></li>
+                <li><a href="products.html" class="nav-link">Catalog</a></li>
+                <li><a href="contact.html" class="nav-link">Support</a></li>
+            </ul>
+            <p>&copy; 2025 Cuplighton. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="translations.js"></script>
+    <script src="language.js"></script>
+    <script src="script.js"></script>
+    <script type="module">
+        import {
+            APPLICATIONS, COLORS, DEFAULT_MODEL, FAMILY_INFO, MODELS, calculate, connectorCode, connectorRemark, connectorsFor, createRecord,
+            escapeHtml, findApplication, minLengthM, modelOf, modelsIn, openReport, resultGroups, saveRecord, specGroups,
+        } from "./strip-light.js";
+
+        const $ = (id) => document.getElementById(id);
+        const rowsHtml = (rows) => rows
+            .map(([label, value]) => `<tr><td>${escapeHtml(label)}</td><td>${escapeHtml(value)}</td></tr>`).join("");
+
+        const groupsHtml = (groups) => groups
+            .map(([title, rows]) => `<tr><th colspan="2">${escapeHtml(title)}</th></tr>${rowsHtml(rows)}`).join("");
+
+        const applicationOptions = (name) => APPLICATIONS.map((a) => `
+            <label class="strip-option">
+                <input type="radio" name="${name}" value="${escapeHtml(a.id)}" required>
+                <span class="strip-option-card">${escapeHtml(a.name)}</span>
+            </label>`).join("");
+
+        const versionChoices = (family) => MODELS
+            .filter((m) => m.family === family)
+            .map((m) => [m.id, `${m.powerPerMetre}W/m`, `${m.ledsPerMetre} LEDs/m`]);
+
+        // Fills a set of choices, or empties and hides it. Choices that do not apply must not
+        // stay in the page: they are required, so they would block the form.
+        function setChoices(fieldset, name, choices) {
+            fieldset.hidden = choices.length === 0;
+            fieldset.querySelector(".strip-choices").innerHTML = choices.map(([value, text, detail, image]) => `
+                <label class="strip-option">
+                    <input type="radio" name="${name}" value="${escapeHtml(value)}" required>
+                    <span class="strip-option-card">${image ? `<img src="${escapeHtml(image)}" alt="">` : ""}${escapeHtml(text)}${detail ? `<small>${escapeHtml(detail)}</small>` : ""}</span>
+                </label>`).join("");
+        }
+
+        const checkedValue = (el, selector) => el.querySelector(`${selector} input:checked`)?.value || "";
+
+        const resultsFor = (item) => (item.model ? calculate(item.lengthM, modelOf(item)) : null);
+
+        const connectorOptions = (name, applicationId, family) => connectorsFor(applicationId).map((c) => `
+            <label class="strip-option">
+                <input type="radio" name="${name}" value="${escapeHtml(c.id)}" required>
+                <span class="strip-option-card">
+                    <img src="images/connectors/${escapeHtml(c.id)}.jpg" alt="">
+                    <span class="strip-option-text">
+                        <strong>${escapeHtml(c.name)}</strong>
+                        ${escapeHtml(c.detail)}<br>${escapeHtml(c.assembly)}<br>${escapeHtml(connectorCode(c, family))}
+                    </span>
+                </span>
+            </label>`).join("");
+
+        let record = null;
+        let nextItemId = 1; // keeps ids and radio groups unique, even after removing an item
+
+        const itemElements = () => [...$("strip-items").children];
+
+        const readItems = () => itemElements().map((el) => ({
+            lengthM: el.querySelector(".strip-length").value,
+            quantity: el.querySelector(".strip-quantity").value,
+            application: checkedValue(el, ".strip-applications"),
+            model: checkedValue(el, ".strip-version"), // "" until chosen
+            color: checkedValue(el, ".strip-color"),
+            connector: checkedValue(el, ".strip-options-grid"),
+        }));
+
+        function addItem() {
+            const el = $("strip-item-template").content.firstElementChild.cloneNode(true);
+            const id = nextItemId++;
+            el.querySelector("h3").id = `strip-title-${id}`;
+            el.setAttribute("aria-labelledby", `strip-title-${id}`);
+            el.querySelector("label.form-label").htmlFor = `strip-length-${id}`;
+            el.querySelector(".strip-length").id = `strip-length-${id}`;
+            el.querySelector(".strip-quantity-label").htmlFor = `strip-quantity-${id}`;
+            el.querySelector(".strip-quantity").id = `strip-quantity-${id}`;
+            el.querySelector(".strip-applications").innerHTML = applicationOptions(`application-${id}`);
+            // Each application has its own connectors, so switching clears the chosen one.
+            el.querySelector(".strip-applications").addEventListener("input", (e) => {
+                const { families } = findApplication(e.target.value);
+                setChoices(el.querySelector(".strip-family"), `family-${id}`, families.map((f) => {
+                    const { material, image } = FAMILY_INFO[f];
+                    return [f, f, material && `วัสดุ ${material}`, image];
+                }));
+                setChoices(el.querySelector(".strip-version"), `version-${id}`, []);
+                setChoices(el.querySelector(".strip-color"), `color-${id}`, COLORS.map((c) => [c, c]));
+                el.querySelector(".strip-options-grid").innerHTML = connectorOptions(`connector-${id}`, e.target.value);
+                el.querySelector(".strip-options-empty").hidden = true;
+            });
+            el.querySelector(".strip-family").addEventListener("input", (e) => {
+                const family = e.target.value;
+                setChoices(el.querySelector(".strip-version"), `version-${id}`, versionChoices(family));
+                // Same connectors, different model codes: keep the chosen one.
+                const connector = checkedValue(el, ".strip-options-grid");
+                el.querySelector(".strip-options-grid").innerHTML = connectorOptions(
+                    `connector-${id}`, checkedValue(el, ".strip-applications"), family);
+                el.querySelectorAll(".strip-options-grid input").forEach((r) => { r.checked = r.value === connector; });
+            });
+            // Runs after the listeners above, so switching application also clears the remark.
+            el.addEventListener("input", () => {
+                const length = el.querySelector(".strip-length");
+                const model = checkedValue(el, ".strip-version");
+                length.min = minLengthM(modelOf({ model }));
+                const remark = connectorRemark(checkedValue(el, ".strip-options-grid"), resultsFor({ model, lengthM: length.value }));
+                el.querySelector(".strip-remark").textContent = remark && `หมายเหตุ: ${remark}`;
+                el.querySelector(".strip-remark").hidden = !remark;
+            });
+            el.querySelector(".strip-remove").addEventListener("click", () => {
+                el.remove();
+                itemsChanged();
+                $("add-btn").focus();
+            });
+            $("strip-items").append(el);
+            itemsChanged();
+            return el;
+        }
+
+        function itemsChanged() {
+            record = null;
+            const elements = itemElements();
+            elements.forEach((el, i) => {
+                el.querySelector("h3").textContent = `ไฟเส้นที่ ${i + 1}`;
+                const remove = el.querySelector(".strip-remove");
+                remove.hidden = elements.length === 1;
+                remove.setAttribute("aria-label", `ลบไฟเส้นที่ ${i + 1}`);
+            });
+            showResults();
+        }
+
+        function showResults() {
+            const items = readItems()
+                .map((item, i) => ({ ...item, number: i + 1, results: resultsFor(item) }))
+                .filter((item) => item.results);
+            $("results").hidden = items.length === 0;
+            $("results-empty").hidden = items.length > 0;
+            $("results").innerHTML = groupsHtml(resultGroups(items));
+            const models = modelsIn(readItems().filter((item) => item.model));
+            $("specs").innerHTML = groupsHtml((models.length ? models : [DEFAULT_MODEL]).flatMap(specGroups));
+        }
+
+        function showError(message) {
+            $("form-error").textContent = message;
+            $("form-error").hidden = !message;
+        }
+
+        $("strip-items").addEventListener("input", showResults);
+        $("add-btn").addEventListener("click", () => addItem().querySelector("input").focus());
+        // Any change after a failed save makes it a new record.
+        $("strip-form").addEventListener("input", () => { record = null; });
+
+        $("strip-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            showError("");
+
+            const text = {};
+            for (const id of ["company", "projectName", "responsiblePerson", "phone"]) {
+                text[id] = $(id).value.trim();
+                if (!text[id]) {
+                    showError("กรุณากรอกข้อมูลให้ครบทุกช่อง");
+                    $(id).focus();
+                    return;
+                }
+            }
+
+            const pending = record || createRecord({ ...text, items: readItems() });
+            const fields = $("strip-form").querySelectorAll("input, button");
+            fields.forEach((el) => { el.disabled = true; });
+            $("submit-btn").textContent = "กำลังส่งข้อมูล...";
+            record = pending;
+            try {
+                await saveRecord(pending);
+                $("done-reference").textContent = pending.reference;
+                $("strip-form").hidden = true;
+                $("strip-done").hidden = false;
+                $("strip-done").focus();
+            } catch (err) {
+                console.error(err);
+                showError("ส่งข้อมูลไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง");
+            } finally {
+                fields.forEach((el) => { el.disabled = false; });
+                $("submit-btn").textContent = "ส่งข้อมูล";
+            }
+        });
+
+        $("export-btn").addEventListener("click", () => openReport(record));
+
+        $("new-btn").addEventListener("click", () => {
+            $("strip-items").replaceChildren();
+            const first = addItem();
+            $("strip-done").hidden = true;
+            $("strip-form").hidden = false;
+            first.querySelector("input").focus();
+        });
+
+        addItem();
+    </script>
+</body>
+
+</html>

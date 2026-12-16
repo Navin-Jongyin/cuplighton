@@ -154,9 +154,21 @@
       background: var(--bg-dark);
     }
 
-    #view-products.hidden {
+    #view-products.hidden,
+    #view-strip.hidden {
       display: none;
     }
+
+    #view-strip { padding: 2rem; }
+    .strip-table-wrap { overflow-x: auto; }
+    .strip-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    .strip-table th, .strip-table td {
+      padding: 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .strip-table th { color: var(--text-muted); font-weight: 500; white-space: nowrap; }
+    .strip-table .nowrap { white-space: nowrap; }
 
     #stock-frame {
       border: none;
@@ -554,6 +566,7 @@
       </div>
       <p class="admin-menu-label">Website</p>
       <button type="button" class="admin-menu-btn active" data-admin-view="products">Product catalog</button>
+      <button type="button" class="admin-menu-btn" data-admin-view="strip">Strip Light</button>
       <p class="admin-menu-label">Stock tools</p>
       <button type="button" class="admin-menu-btn" data-admin-view="stock" data-stock-route="/dashboard">Home</button>
       <button type="button" class="admin-menu-btn" data-admin-view="stock" data-stock-route="/quotations">Quotation</button>
@@ -661,6 +674,24 @@
   </div>
       </div>
 
+      <div id="view-strip" class="hidden">
+        <div class="panel">
+          <h2 class="panel-title">Strip Light Submissions</h2>
+          <p id="strip-status" role="status"></p>
+          <div class="strip-table-wrap">
+            <table class="strip-table" id="strip-table" hidden>
+              <thead>
+                <tr>
+                  <th>Date</th><th>Reference</th><th>Company</th><th>Project</th><th>Responsible person</th><th>Phone</th>
+                  <th>Strip lights</th><th>Total power</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="strip-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
       <iframe id="stock-frame" title="Stock tools" src=""></iframe>
     </div>
   </div>
@@ -741,6 +772,7 @@
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
     import { getStorage, ref, uploadBytes, getDownloadURL }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+    import { listRecords, deleteRecord, openReport, referenceOf, findApplication, findConnector, recordItems, modelOf, quantityOf, totalOf, formatNumber, formatDate } from "./strip-light.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyD8JyqoRLjwn93CsL9iOkZ8w79VT2OU5VI",
@@ -1181,6 +1213,7 @@
 
     // Sidebar: products vs stock (embedded, no separate page)
     const viewProducts = document.getElementById("view-products");
+    const viewStrip = document.getElementById("view-strip");
     const stockFrame = document.getElementById("stock-frame");
     const adminTitle = document.getElementById("admin-page-title");
     const menuButtons = document.querySelectorAll(".admin-menu-btn");
@@ -1199,14 +1232,90 @@
 
     function showProducts(btn) {
       viewProducts.classList.remove("hidden");
+      viewStrip.classList.add("hidden");
       stockFrame.classList.remove("visible");
       adminTitle.textContent = "Product catalog";
       if (btn) setActiveMenu(btn);
       history.replaceState(null, "", "#products");
     }
 
+    function showStrip(btn) {
+      viewProducts.classList.add("hidden");
+      viewStrip.classList.remove("hidden");
+      stockFrame.classList.remove("visible");
+      adminTitle.textContent = "Strip Light";
+      if (btn) setActiveMenu(btn);
+      history.replaceState(null, "", "#strip-light");
+      loadStripLights();
+    }
+
+    async function loadStripLights() {
+      const status = document.getElementById("strip-status");
+      const stripTable = document.getElementById("strip-table");
+      status.textContent = "Loading...";
+      stripTable.hidden = true;
+
+      let records;
+      try {
+        records = await listRecords();
+      } catch (err) {
+        console.error(err);
+        status.textContent = "Could not load submissions: " + err.message;
+        return;
+      }
+
+      status.textContent = records.length ? "" : "No submissions yet.";
+      stripTable.hidden = records.length === 0;
+
+      const rows = document.getElementById("strip-rows");
+      rows.innerHTML = "";
+      records.forEach((record) => {
+        const items = recordItems(record);
+        const itemLines = items.map((item) => {
+          return escapeHtml(`${quantityOf(item)} × ` + [
+            findApplication(item.application)?.name,
+            modelOf(item).name,
+            item.color,
+            `${formatNumber(item.lengthM, 3)} m`,
+            findConnector(item.connector)?.name,
+          ].filter(Boolean).join(", "));
+        });
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="nowrap">${escapeHtml(formatDate(record.createdAt))}</td>
+          <td>${escapeHtml(referenceOf(record))}</td>
+          <td>${escapeHtml(record.company)}</td>
+          <td>${escapeHtml(record.projectName)}</td>
+          <td>${escapeHtml(record.responsiblePerson)}</td>
+          <td class="nowrap">${escapeHtml(record.phone || "—")}</td>
+          <td class="nowrap">${itemLines.join("<br>")}</td>
+          <td class="nowrap">${formatNumber(totalOf(items, "powerW"))} W</td>
+          <td class="nowrap">
+            <button type="button" class="btn btn-primary btn-sm strip-pdf" data-lang="th">PDF Thai</button>
+            <button type="button" class="btn btn-primary btn-sm strip-pdf" data-lang="en">PDF English</button>
+            <button type="button" class="btn btn-danger btn-sm strip-delete">Delete</button>
+          </td>`;
+        tr.querySelectorAll(".strip-pdf").forEach((btn) => {
+          btn.addEventListener("click", () => openReport(record, btn.dataset.lang));
+        });
+        tr.querySelector(".strip-delete").addEventListener("click", async (e) => {
+          if (!confirm(`Delete ${referenceOf(record)}? This cannot be undone.`)) return;
+          e.target.disabled = true;
+          try {
+            await deleteRecord(record.id);
+            loadStripLights();
+          } catch (err) {
+            alert("Error: " + err.message);
+            e.target.disabled = false;
+          }
+        });
+        rows.appendChild(tr);
+      });
+    }
+
     function showStock(route, btn) {
       viewProducts.classList.add("hidden");
+      viewStrip.classList.add("hidden");
       stockFrame.classList.add("visible");
       const path = route || "/dashboard";
       stockFrame.src = `stock/index.html?embed=1#${path}`;
@@ -1221,6 +1330,10 @@
           showProducts(btn);
           return;
         }
+        if (btn.dataset.adminView === "strip") {
+          showStrip(btn);
+          return;
+        }
         showStock(btn.dataset.stockRoute, btn);
       });
     });
@@ -1230,6 +1343,8 @@
       const route = initialHash.replace(/^stock/, "") || "/dashboard";
       const matchBtn = document.querySelector(`[data-stock-route="${route}"]`);
       showStock(route, matchBtn || null);
+    } else if (initialHash === "strip-light") {
+      showStrip(document.querySelector('[data-admin-view="strip"]'));
     }
   </script>
 
