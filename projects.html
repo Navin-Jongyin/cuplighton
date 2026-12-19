@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our Projects | Cup Lighton Co., Ltd.</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header class="header">
+        <div class="container nav flex">
+            <a href="index.html" class="logo">
+                <img src="images/logo/Logo.png" alt="Cup Lighton Logo">
+            </a>
+            <nav>
+                <ul class="flex nav-links">
+                    <li><a href="index.html" class="nav-link" data-i18n="nav.home">Home</a></li>
+                    <li><a href="about.html" class="nav-link" data-i18n="nav.about">About</a></li>
+                    <li><a href="products.html" class="nav-link" data-i18n="nav.products">Products</a></li>
+                    <li><a href="services.html" class="nav-link" data-i18n="nav.services">Services</a></li>
+                    <li><a href="projects.html" class="nav-link active" data-i18n="nav.projects">Our Projects</a></li>
+                    <li><a href="contact.html" class="nav-link" data-i18n="nav.contact">Contact</a></li>
+                    <li><a href="form.html" class="nav-link" data-i18n="nav.form">Form</a></li>
+                    <li><a href="showprod.html" class="nav-link nav-admin">Admin</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main style="padding-top: var(--header-height);">
+        <section class="products-hero">
+            <div class="container">
+                <div class="products-hero-badge">Our Projects</div>
+                <h1 class="products-hero-title">Light in real spaces</h1>
+                <p class="products-hero-subtitle">A selection of homes, restaurants, hotels and showrooms lit with
+                    Cup Lighton products and design support.</p>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container">
+                <div class="project-grid" id="project-grid" aria-live="polite">
+                    <p class="project-empty">Loading projects...</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="section section-grey">
+            <div class="container cta-band">
+                <div>
+                    <h2>Planning a project?</h2>
+                    <p>Tell us about your space and we will help you choose and plan the lighting.</p>
+                </div>
+                <a href="contact.html" class="btn btn-primary">Contact Us</a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <img src="images/logo/Logo.png" alt="Cup Lighton">
+                    <p>Professional lighting solutions and distribution.</p>
+                </div>
+                <div>
+                    <h4>Company</h4>
+                    <ul>
+                        <li><a href="about.html">About</a></li>
+                        <li><a href="services.html">Services</a></li>
+                        <li><a href="projects.html">Our Projects</a></li>
+                        <li><a href="contact.html">Contact</a></li>
+                        <li><a href="form.html">Strip light form</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Products</h4>
+                    <ul>
+                        <li><a href="products.html?category=Indoor">Indoor</a></li>
+                        <li><a href="products.html?category=Outdoor">Outdoor</a></li>
+                        <li><a href="products.html?category=Decoratives">Decoratives</a></li>
+                        <li><a href="products.html?category=LED/Other">LED &amp; Other</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Contact</h4>
+                    <ul>
+                        <li><a href="tel:+66865882287">+66 86 588 2287</a></li>
+                        <li><a href="mailto:info@cuplighton.com">info@cuplighton.com</a></li>
+                        <li><a href="contact.html">Bang Khae, Bangkok 10160</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p data-i18n="footer.copyright">&copy; 2026 Cup Lighton Co., Ltd. All rights reserved.</p>
+                <p>Bangkok, Thailand</p>
+            </div>
+        </div>
+    </footer>
+
+
+    <!-- Photo viewer -->
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+        <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close">&times;</button>
+        <button type="button" class="lightbox-nav lightbox-prev" id="lightbox-prev" aria-label="Previous photo">&#8249;</button>
+        <figure class="lightbox-figure">
+            <img id="lightbox-img" alt="">
+            <figcaption>
+                <span class="project-category" id="lightbox-meta"></span>
+                <strong id="lightbox-title"></strong>
+                <span id="lightbox-count"></span>
+            </figcaption>
+        </figure>
+        <button type="button" class="lightbox-nav lightbox-next" id="lightbox-next" aria-label="Next photo">&#8250;</button>
+    </div>
+
+    <script src="translations.js"></script>
+    <script src="language.js"></script>
+    <script src="script.js"></script>
+    <script type="module">
+        import { app } from "./admin-auth.js";
+        import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-lite.js";
+
+        const grid = document.getElementById("project-grid");
+
+        function safeUrl(url) {
+            if (!url || typeof url !== "string") return "";
+            try {
+                const parsed = new URL(url, window.location.origin);
+                if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.href;
+            } catch (e) { /* not a URL */ }
+            return "";
+        }
+
+        function el(tag, className, text) {
+            const node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text) node.textContent = text;
+            return node;
+        }
+
+        function imagesOf(project) {
+            const list = project.images?.length ? project.images : (project.image ? [project.image] : []);
+            return list.map(safeUrl).filter(Boolean);
+        }
+
+        function metaOf(project) {
+            return [project.category, project.location, project.year].filter(Boolean).join(" · ");
+        }
+
+        function showMessage(text) {
+            grid.innerHTML = "";
+            grid.appendChild(el("p", "project-empty", text));
+        }
+
+        function render(projects) {
+            grid.innerHTML = "";
+            projects.forEach((project) => {
+                const images = imagesOf(project);
+                if (images.length === 0) return;
+
+                const card = el("article", "project-card" + (project.featured ? " project-card--wide" : ""));
+                const button = el("button", "project-image");
+                button.type = "button";
+                button.setAttribute("aria-label", `View photos of ${project.title || "this project"}`);
+                const img = el("img");
+                img.src = images[0];
+                img.alt = project.title || "Project photo";
+                img.loading = "lazy";
+                button.appendChild(img);
+                if (images.length > 1) button.appendChild(el("span", "project-photo-count", `${images.length} photos`));
+                button.addEventListener("click", () => openLightbox(project, images));
+
+                const info = el("div", "project-info");
+                info.appendChild(el("span", "project-category", metaOf(project)));
+                info.appendChild(el("h3", "", project.title || ""));
+                if (project.description) info.appendChild(el("p", "", project.description));
+
+                card.append(button, info);
+                grid.appendChild(card);
+            });
+            if (!grid.children.length) showMessage("Our project gallery is coming soon.");
+        }
+
+        // Photo viewer
+        const box = document.getElementById("lightbox");
+        const boxImg = document.getElementById("lightbox-img");
+        const boxCount = document.getElementById("lightbox-count");
+        const prevBtn = document.getElementById("lightbox-prev");
+        const nextBtn = document.getElementById("lightbox-next");
+        let current = { images: [], index: 0, opener: null };
+
+        function showPhoto(index) {
+            const { images } = current;
+            current.index = (index + images.length) % images.length;
+            boxImg.src = images[current.index];
+            boxCount.textContent = images.length > 1 ? `${current.index + 1} / ${images.length}` : "";
+        }
+
+        function openLightbox(project, images) {
+            current = { images, index: 0, opener: document.activeElement };
+            document.getElementById("lightbox-title").textContent = project.title || "";
+            document.getElementById("lightbox-meta").textContent = metaOf(project);
+            boxImg.alt = project.title || "Project photo";
+            prevBtn.hidden = nextBtn.hidden = images.length < 2;
+            showPhoto(0);
+            box.hidden = false;
+            document.body.style.overflow = "hidden";
+            document.getElementById("lightbox-close").focus();
+        }
+
+        function closeLightbox() {
+            box.hidden = true;
+            document.body.style.overflow = "";
+            current.opener?.focus();
+        }
+
+        prevBtn.addEventListener("click", () => showPhoto(current.index - 1));
+        nextBtn.addEventListener("click", () => showPhoto(current.index + 1));
+        document.getElementById("lightbox-close").addEventListener("click", closeLightbox);
+        box.addEventListener("click", (e) => { if (e.target === box) closeLightbox(); });
+        document.addEventListener("keydown", (e) => {
+            if (box.hidden) return;
+            if (e.key === "Escape") closeLightbox();
+            if (e.key === "ArrowLeft" && current.images.length > 1) showPhoto(current.index - 1);
+            if (e.key === "ArrowRight" && current.images.length > 1) showPhoto(current.index + 1);
+        });
+
+        try {
+            const snapshot = await getDocs(collection(getFirestore(app), "projects"));
+            const projects = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));
+            // Featured first, then newest first (the same order as the admin list).
+            projects.sort((a, b) => (b.featured === true) - (a.featured === true) || (b.createdAt || 0) - (a.createdAt || 0));
+            render(projects);
+        } catch (err) {
+            console.error("Error loading projects:", err);
+            showMessage("Projects could not be loaded. Please try again later.");
+        }
+    </script>
+</body>
+
+</html>

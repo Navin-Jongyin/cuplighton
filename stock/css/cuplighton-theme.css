@@ -1,43 +1,43 @@
 /* Cuplighton main website theme for stock app */
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&family=Sarabun:wght@300;400;500;600&display=swap');
 
 :root {
-  --bg-primary: #fefdf8;
-  --bg-secondary: #f9f8f3;
-  --text-primary: #1a1a1a;
-  --text-secondary: #666666;
-  --accent-gold: #ffc107;
-  --accent-gold-dim: #ffb300;
-  --accent-glow: rgba(255, 193, 7, 0.25);
-  --header-height: 80px;
+  --bg-primary: #ffffff;
+  --bg-secondary: #f6f6f6;
+  --text-primary: #1e1e1e;
+  --text-secondary: #5c5c5c;
+  --accent-gold: #ffd500;
+  --accent-gold-dim: #f2c700;
+  --accent-glow: rgba(255, 213, 0, 0.25);
+  --header-height: 72px;
 
   --white: var(--bg-primary);
   --black: var(--text-primary);
   --ink: var(--text-primary);
   --yellow: var(--accent-gold);
-  --yellow-soft: rgba(255, 193, 7, 0.12);
+  --yellow-soft: rgba(255, 213, 0, 0.12);
   --gray-50: var(--bg-secondary);
-  --gray-100: #e8e6df;
+  --gray-100: #dadada;
   --gray-500: var(--text-secondary);
   --gray-800: #2c2c2c;
-  --header: #1a1a1a;
+  --header: #1e1e1e;
   --accent: var(--accent-gold);
-  --accent-soft: rgba(255, 193, 7, 0.15);
+  --accent-soft: rgba(255, 213, 0, 0.15);
   --ok: #166534;
   --ok-bg: #dcfce7;
   --low: #92400e;
   --low-bg: #fef3c7;
   --out: #ffffff;
   --out-bg: #1a1a1a;
-  --font: "Outfit", "Sarabun", system-ui, sans-serif;
-  --mono: "Outfit", monospace;
+  --font: "Inter", "Sarabun", system-ui, sans-serif;
+  --mono: "Inter", monospace;
   --sidebar-w: 260px;
   --header-h: var(--header-height);
-  --radius: 12px;
-  --radius-sm: 8px;
-  --shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  --shadow-lg: 0 8px 32px rgba(26, 26, 26, 0.08);
-  --line: 1px solid rgba(0, 0, 0, 0.08);
+  --radius: 0;
+  --radius-sm: 0;
+  --shadow: none;
+  --shadow-lg: none;
+  --line: 1px solid #dadada;
   --line-soft: 1px solid rgba(0, 0, 0, 0.06);
   --track: 0.1em;
   --transition-smooth: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
@@ -69,10 +69,8 @@ body {
 
 .app-header {
   position: relative;
-  background: rgba(26, 26, 26, 0.97);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(255, 193, 7, 0.2);
-  box-shadow: 0 2px 20px rgba(0, 0, 0, 0.3);
+  background: #1e1e1e;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   min-height: var(--header-h);
   padding: 0 1.5rem;
   gap: 1rem;
@@ -165,13 +163,13 @@ body {
 }
 
 .app-sidebar .nav-link:hover {
-  background: rgba(255, 193, 7, 0.08);
+  background: rgba(255, 213, 0, 0.08);
   color: var(--text-primary);
   text-decoration: none;
 }
 
 .app-sidebar .nav-link.active {
-  background: rgba(255, 193, 7, 0.15);
+  background: rgba(255, 213, 0, 0.15);
   color: var(--text-primary);
   box-shadow: none;
   border-left-color: var(--accent-gold);
@@ -339,7 +337,7 @@ body {
 }
 
 .table-wrap tbody tr:hover {
-  background: rgba(255, 193, 7, 0.06);
+  background: rgba(255, 213, 0, 0.06);
 }
 
 /* —— Forms —— */

@@ -3,6 +3,8 @@
  * Shared by form.html (customer form) and showprod.html (admin > Strip Light).
  */
 
+import { toast } from "./notify.js";
+
 // All product data is in strip-light-data.json: models, colours, connectors, driver and shared specs.
 // "no-cache" makes browsers check for a newer file, so edits show up straight away.
 const response = await fetch(new URL("strip-light-data.json", import.meta.url), { cache: "no-cache" });
@@ -578,7 +580,7 @@ export function reportHtml(record, lang = "th") {
 export function openReport(record, lang = "th") {
   const win = window.open("", "_blank", "width=900,height=1000");
   if (!win) {
-    alert(TEXT[lang].allowPopups);
+    toast(TEXT[lang].allowPopups, { type: "error" });
     return;
   }
   win.document.write(reportHtml(record, lang));
