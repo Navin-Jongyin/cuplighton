@@ -140,3 +140,36 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+
+// Header: solid background once the page scrolls (homepage overlay header),
+// and a menu button for small screens.
+(() => {
+    const header = document.querySelector('.header');
+    if (!header) return;
+
+    const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 40);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    const nav = header.querySelector('nav');
+    const links = header.querySelector('.nav-links');
+    if (!nav || !links) return;
+    links.id = links.id || 'site-menu';
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'nav-toggle';
+    toggle.setAttribute('aria-label', 'Menu');
+    toggle.setAttribute('aria-controls', links.id);
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.innerHTML = '<span></span>';
+    nav.appendChild(toggle);
+
+    const setOpen = (open) => {
+        header.classList.toggle('nav-open', open);
+        toggle.setAttribute('aria-expanded', String(open));
+    };
+    toggle.addEventListener('click', () => setOpen(!header.classList.contains('nav-open')));
+    links.addEventListener('click', (e) => { if (e.target.closest('a')) setOpen(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
+})();

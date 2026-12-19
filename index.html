@@ -11,10 +11,10 @@
 <body>
 
     <!-- Navigation -->
-    <header class="header">
+    <header class="header header--overlay">
         <div class="container nav flex">
             <a href="index.html" class="logo">
-                <img src="images/Logo/logo.png" alt="Logo">
+                <img src="images/logo/Logo.png" alt="Cup Lighton">
             </a>
             <nav>
                 <ul class="flex nav-links">
@@ -30,15 +30,32 @@
         </div>
     </header>
 
-    <!-- Hero Section -->
+    <!-- Hero -->
     <section class="hero">
-        <div class="hero-content text-center">
-            <div class="hero-badge">Welcome to Cuplighton</div>
-            <h1 class="hero-title">Illuminate Your Space</h1>
-            <p class="hero-subtitle">Premium lighting solutions for residential and commercial
-                projects</p>
-            <div style="margin-top: 2rem;">
-                <a href="products.html" class="btn btn-primary">Explore Our Products</a>
+        <div class="hero-content">
+            <div class="container">
+                <div class="hero-inner">
+                    <div class="hero-badge">Cup Lighton</div>
+                    <h1 class="hero-title">Illuminate<br>Your Space</h1>
+                    <p class="hero-subtitle">Premium lighting solutions for residential and commercial projects.</p>
+                    <div class="hero-actions">
+                        <a href="products.html" class="btn btn-light">Explore Our Products</a>
+                        <a href="services.html" class="link-arrow on-dark">Lighting design services</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <span class="hero-scroll" aria-hidden="true">Scroll</span>
+    </section>
+
+    <!-- Intro -->
+    <section class="section">
+        <div class="container intro-statement">
+            <div class="eyebrow">About us</div>
+            <div>
+                <p class="lead">We distribute lighting products and give expert advice on lighting solutions for
+                    projects of every size, from a single room to a whole development.</p>
+                <a href="about.html" class="link-arrow">Learn more</a>
             </div>
         </div>
     </section>
@@ -46,39 +63,41 @@
     <!-- Shop by Category -->
     <section class="categories-section">
         <div class="container">
-            <h2 class="section-title text-center" data-i18n="home.categoryTitle">Shop by Category</h2>
+            <div class="section-head">
+                <div>
+                    <div class="eyebrow">Products</div>
+                    <h2 data-i18n="home.categoryTitle">Shop by Category</h2>
+                </div>
+                <a href="products.html" class="link-arrow">All products</a>
+            </div>
             <div class="category-grid">
-                <!-- Indoor -->
                 <a href="products.html?category=Indoor" class="category-card">
                     <div class="category-image">
-                        <img src="images/indoor-category.png" alt="Indoor Lighting">
+                        <img src="images/indoor-category.png" alt="Indoor lighting" loading="lazy">
                     </div>
                     <div class="category-content">
                         <h3 data-i18n="home.indoor">Indoor</h3>
                     </div>
                 </a>
-                <!-- Outdoor -->
                 <a href="products.html?category=Outdoor" class="category-card">
                     <div class="category-image">
-                        <img src="images/outdoor-category.png" alt="Outdoor Lighting">
+                        <img src="images/outdoor-category.png" alt="Outdoor lighting" loading="lazy">
                     </div>
                     <div class="category-content">
                         <h3 data-i18n="home.outdoor">Outdoor</h3>
                     </div>
                 </a>
-                <!-- Decoratives -->
                 <a href="products.html?category=Decoratives" class="category-card">
                     <div class="category-image">
-                        <img src="images/decorative-category.png" alt="Decorative Lighting">
+                        <img src="images/decorative-category.png" alt="Decorative lighting" loading="lazy">
                     </div>
                     <div class="category-content">
                         <h3 data-i18n="home.decoratives">Decoratives</h3>
                     </div>
                 </a>
-                <!-- LED/Other -->
                 <a href="products.html?category=LED/Other" class="category-card">
                     <div class="category-image">
-                        <img src="images/led-category.png" alt="LED & Other">
+                        <img src="images/led-category.png" alt="LED and other lighting" loading="lazy">
                     </div>
                     <div class="category-content">
                         <h3 data-i18n="home.ledOther">LED & Other</h3>
@@ -88,28 +107,69 @@
         </div>
     </section>
 
-
+    <!-- Services feature -->
+    <section class="feature-split">
+        <div class="feature-split-media" style="background-image: url('images/products-hero.png');" role="img"
+            aria-label="Pendant lights in a large interior"></div>
+        <div class="feature-split-body">
+            <div class="eyebrow">Services</div>
+            <h2>Lighting design and light simulation</h2>
+            <p>Our designers plan the lighting for your project and simulate the result before anything is
+                installed, so you can see the space before you build it.</p>
+            <a href="services.html" class="link-arrow">Our services</a>
+        </div>
+    </section>
 
     <!-- Contact CTA -->
-    <section style="padding: 8rem 0; background: var(--bg-secondary);">
-        <div class="container text-center">
-            <h2 data-i18n="home.bespoke">Bespoke Lighting Solutions</h2>
-            <p style="margin-bottom: 2rem;" data-i18n="home.bespokeText">Looking for something unique? Let us design
-                your perfect light.</p>
-            <a href="contact.html" class="btn" data-i18n="home.contactBtn">Contact Us</a>
+    <section class="section">
+        <div class="container cta-band">
+            <div>
+                <h2 data-i18n="home.bespoke">Bespoke Lighting Solutions</h2>
+                <p data-i18n="home.bespokeText">Looking for something unique? Let us design your perfect light.</p>
+            </div>
+            <a href="contact.html" class="btn btn-primary" data-i18n="home.contactBtn">Contact Us</a>
         </div>
     </section>
 
     <!-- Footer -->
     <footer class="footer">
         <div class="container">
-            <div class="logo" style="margin-bottom: 1rem;">CUPLIGHT<span>ON</span></div>
-            <ul class="flex footer-links">
-                <li><a href="index.html" class="nav-link" data-i18n="nav.home">Home</a></li>
-                <li><a href="products.html" class="nav-link" data-i18n="footer.catalog">Catalog</a></li>
-                <li><a href="contact.html" class="nav-link" data-i18n="footer.support">Support</a></li>
-            </ul>
-            <p data-i18n="footer.copyright">&copy; 2025 Cuplighton. All rights reserved.</p>
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <img src="images/logo/Logo.png" alt="Cup Lighton">
+                    <p>Professional lighting solutions and distribution.</p>
+                </div>
+                <div>
+                    <h4>Company</h4>
+                    <ul>
+                        <li><a href="about.html">About</a></li>
+                        <li><a href="services.html">Services</a></li>
+                        <li><a href="contact.html">Contact</a></li>
+                        <li><a href="form.html">Strip light form</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Products</h4>
+                    <ul>
+                        <li><a href="products.html?category=Indoor">Indoor</a></li>
+                        <li><a href="products.html?category=Outdoor">Outdoor</a></li>
+                        <li><a href="products.html?category=Decoratives">Decoratives</a></li>
+                        <li><a href="products.html?category=LED/Other">LED &amp; Other</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Contact</h4>
+                    <ul>
+                        <li><a href="tel:+66865882287">+66 86 588 2287</a></li>
+                        <li><a href="mailto:info@cuplighton.com">info@cuplighton.com</a></li>
+                        <li><a href="contact.html">Bang Khae, Bangkok 10160</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p data-i18n="footer.copyright">&copy; 2026 Cup Lighton Co., Ltd. All rights reserved.</p>
+                <p>Bangkok, Thailand</p>
+            </div>
         </div>
     </footer>
 
