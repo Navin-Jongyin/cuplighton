@@ -178,8 +178,17 @@
                     <!-- Product Main Content -->
                     <div class="products-main">
                         <div class="grid-header">
-                            <h2 id="page-title">All Products</h2>
-                            <p id="page-subtitle">Showing all items</p>
+                            <div>
+                                <h2 id="page-title">All Products</h2>
+                                <p id="page-subtitle">Showing all items</p>
+                            </div>
+                            <div class="product-sort">
+                                <label for="product-sort">Sort by</label>
+                                <select id="product-sort" aria-label="Sort products">
+                                    <option value="name-asc">Name: A–Z</option>
+                                    <option value="name-desc">Name: Z–A</option>
+                                </select>
+                            </div>
                         </div>
 
                         <!-- Product Grid -->
@@ -291,6 +300,7 @@
         let allProducts = [];
         let currentCategory = null;
         let currentSubcategory = null;
+        let currentSort = 'name-asc';
 
         const productGrid = document.getElementById('product-grid');
         const modal = document.getElementById('product-modal');
@@ -356,6 +366,16 @@
             if (checkedSubcategories.length > 0) {
                 filtered = filtered.filter(p => checkedSubcategories.includes(p.subcategory));
             }
+
+            const sortDirection = currentSort === 'name-desc' ? -1 : 1;
+            filtered = [...filtered].sort((a, b) => {
+                const nameA = String(a.name || 'Unnamed Product').trim();
+                const nameB = String(b.name || 'Unnamed Product').trim();
+                return nameA.localeCompare(nameB, undefined, {
+                    sensitivity: 'base',
+                    numeric: true
+                }) * sortDirection;
+            });
 
             if (filtered.length === 0) {
                 productGrid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; padding: 3rem;">No products found in this category.</p>`;
@@ -618,6 +638,13 @@
         // Checkbox listeners
         document.querySelectorAll('.category-checkbox input').forEach(cb => {
             cb.addEventListener('change', renderProducts);
+        });
+
+        // Product sort
+        const productSort = document.getElementById('product-sort');
+        productSort.addEventListener('change', () => {
+            currentSort = productSort.value;
+            renderProducts();
         });
 
         loadProducts();
