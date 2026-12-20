@@ -132,6 +132,68 @@
         </div>
     </section>
 
+    <!-- Inside Cuplighton -->
+    <section class="section section-grey showcase-section">
+        <div class="container">
+            <div class="section-head showcase-heading">
+                <div>
+                    <div class="eyebrow">Inside Cup Lighton</div>
+                    <h2>Projects, products and inspiration</h2>
+                </div>
+                <a href="projects.html" class="link-arrow">View all projects</a>
+            </div>
+
+            <div class="homepage-showcase">
+                <div class="home-project-carousel" aria-roledescription="carousel" aria-label="Featured projects">
+                    <div class="home-project-track" id="home-project-track">
+                        <p class="showcase-loading">Loading featured projects...</p>
+                    </div>
+                    <div class="carousel-controls">
+                        <button type="button" class="carousel-arrow" id="home-project-prev" aria-label="Previous projects">&#8249;</button>
+                        <div class="carousel-dots" id="home-project-dots" aria-label="Choose project page"></div>
+                        <button type="button" class="carousel-arrow" id="home-project-next" aria-label="Next projects">&#8250;</button>
+                    </div>
+                </div>
+
+                <aside class="social-preview" aria-label="Social media preview">
+                    <div class="social-preview-header">
+                        <div class="social-profile">
+                            <div class="social-avatar">
+                                <img src="images/logo/Logo.png" alt="Cup Lighton">
+                            </div>
+                            <div>
+                                <strong>Cup Lighton</strong>
+                                <span>Lighting inspiration</span>
+                            </div>
+                        </div>
+                        <span class="social-mark" aria-label="Social gallery">&#9679;</span>
+                    </div>
+                    <div class="social-feed-grid">
+                        <a href="projects.html" aria-label="View project inspiration">
+                            <img src="images/products-hero.png" alt="Premium lighting project" loading="lazy">
+                        </a>
+                        <a href="products.html" aria-label="Browse lighting products">
+                            <img src="images/aurum-pendant.png" alt="Aurum pendant lighting" loading="lazy">
+                        </a>
+                        <a href="services.html" aria-label="Explore lighting design services">
+                            <img src="images/service-design.png" alt="Lighting design service" loading="lazy">
+                        </a>
+                        <a href="projects.html" aria-label="View completed projects">
+                            <img src="images/lighting-expertise.png" alt="Cup Lighton lighting expertise" loading="lazy">
+                        </a>
+                        <a href="products.html" aria-label="Browse indoor lighting">
+                            <img src="images/lumina-lamp.png" alt="Lumina lamp" loading="lazy">
+                        </a>
+                        <a href="products.html?category=Outdoor" aria-label="Browse outdoor lighting">
+                            <img src="images/outdoor-category.png" alt="Outdoor lighting" loading="lazy">
+                        </a>
+                    </div>
+                    <a href="projects.html" class="social-preview-footer">Explore our latest work <span>&#8594;</span></a>
+                </aside>
+            </div>
+        </div>
+    </section>
+
     <!-- Footer -->
     <footer class="footer">
         <div class="container">
@@ -178,6 +240,172 @@
     <script src="translations.js"></script>
     <script src="language.js"></script>
     <script src="script.js"></script>
+    <script type="module">
+        import { app } from "./admin-auth.js";
+        import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-lite.js";
+
+        const track = document.getElementById("home-project-track");
+        const dotsWrap = document.getElementById("home-project-dots");
+        const prevButton = document.getElementById("home-project-prev");
+        const nextButton = document.getElementById("home-project-next");
+
+        const fallbackProjects = [
+            { title: "Premium Interior Lighting", category: "Residential", image: "images/products-hero.png" },
+            { title: "Architectural Lighting", category: "Commercial", image: "images/lighting-expertise.png" },
+            { title: "Outdoor Illumination", category: "Landscape", image: "images/outdoor-category.png" },
+            { title: "Decorative Collection", category: "Decorative", image: "images/decorative-category.png" },
+            { title: "Lighting Design", category: "Consultation", image: "images/service-design.png" }
+        ];
+
+        function safeUrl(url) {
+            if (!url || typeof url !== "string") return "";
+            try {
+                const parsed = new URL(url, window.location.origin);
+                if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.href;
+            } catch (error) { /* Keep only safe web URLs. */ }
+            return "";
+        }
+
+        function shuffle(items) {
+            const shuffled = [...items];
+            for (let i = shuffled.length - 1; i > 0; i -= 1) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        let projects = [];
+        let page = 0;
+        let timer = null;
+
+        function visibleCount() {
+            if (window.innerWidth <= 480) return 1;
+            if (window.innerWidth <= 1024) return 2;
+            return 3;
+        }
+
+        function renderProjects(items) {
+            projects = shuffle(items).filter(project => {
+                const image = project.image || project.images?.[0];
+                return Boolean(safeUrl(image));
+            }).map(project => ({
+                title: project.title || project.name || "Featured project",
+                category: [project.category, project.location].filter(Boolean).join(" · ") || "Cup Lighton Project",
+                image: safeUrl(project.image || project.images?.[0])
+            }));
+
+            if (!projects.length) projects = shuffle(fallbackProjects).map(project => ({
+                ...project,
+                image: safeUrl(project.image)
+            }));
+
+            track.innerHTML = "";
+            projects.forEach(project => {
+                const card = document.createElement("article");
+                card.className = "home-project-card";
+
+                const link = document.createElement("a");
+                link.href = "projects.html";
+
+                const imageWrap = document.createElement("div");
+                imageWrap.className = "home-project-image";
+                const image = document.createElement("img");
+                image.src = project.image;
+                image.alt = project.title;
+                image.loading = "lazy";
+                imageWrap.appendChild(image);
+
+                const meta = document.createElement("span");
+                meta.className = "home-project-meta";
+                meta.textContent = project.category;
+
+                const title = document.createElement("h3");
+                title.textContent = project.title;
+
+                link.append(imageWrap, meta, title);
+                card.appendChild(link);
+                track.appendChild(card);
+            });
+
+            page = 0;
+            buildDots();
+            scrollToPage(false);
+            restartTimer();
+        }
+
+        function pageCount() {
+            return Math.max(1, projects.length - visibleCount() + 1);
+        }
+
+        function buildDots() {
+            dotsWrap.innerHTML = "";
+            for (let index = 0; index < pageCount(); index += 1) {
+                const dot = document.createElement("button");
+                dot.type = "button";
+                dot.className = "carousel-dot";
+                dot.setAttribute("aria-label", `Show project page ${index + 1}`);
+                dot.addEventListener("click", () => {
+                    page = index;
+                    scrollToPage();
+                    restartTimer();
+                });
+                dotsWrap.appendChild(dot);
+            }
+        }
+
+        function scrollToPage(animate = true) {
+            const cards = track.querySelectorAll(".home-project-card");
+            if (!cards.length) return;
+
+            page = Math.min(page, pageCount() - 1);
+            const card = cards[page];
+            if (card) {
+                track.scrollTo({
+                    left: card.offsetLeft,
+                    behavior: animate ? "smooth" : "auto"
+                });
+            }
+
+            dotsWrap.querySelectorAll(".carousel-dot").forEach((dot, index) => {
+                dot.classList.toggle("active", index === page);
+                dot.setAttribute("aria-current", index === page ? "true" : "false");
+            });
+        }
+
+        function move(direction) {
+            page = (page + direction + pageCount()) % pageCount();
+            scrollToPage();
+        }
+
+        function restartTimer() {
+            window.clearInterval(timer);
+            timer = window.setInterval(() => move(1), 5000);
+        }
+
+        prevButton.addEventListener("click", () => { move(-1); restartTimer(); });
+        nextButton.addEventListener("click", () => { move(1); restartTimer(); });
+
+        const carousel = document.querySelector(".home-project-carousel");
+        carousel.addEventListener("mouseenter", () => window.clearInterval(timer));
+        carousel.addEventListener("mouseleave", restartTimer);
+
+        window.addEventListener("resize", () => {
+            page = Math.min(page, pageCount() - 1);
+            buildDots();
+            scrollToPage(false);
+        });
+
+        try {
+            const snapshot = await getDocs(collection(getFirestore(app), "projects"));
+            const projectsFromFirestore = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }))
+                .sort((a, b) => (b.featured === true) - (a.featured === true));
+            renderProjects(projectsFromFirestore.length ? projectsFromFirestore : fallbackProjects);
+        } catch (error) {
+            console.error("Error loading homepage projects:", error);
+            renderProjects(fallbackProjects);
+        }
+    </script>
 </body>
 
 </html>
