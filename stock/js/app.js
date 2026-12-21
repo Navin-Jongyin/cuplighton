@@ -42,7 +42,7 @@ const NAV = [
 ];
 
 function brandHtml() {
-  return `<img src="../images/logo/Logo.png" alt="Cuplighton" class="brand-logo">`;
+  return `<img src="../images/logo/Logo.webp" alt="Cuplighton" class="brand-logo">`;
 }
 
 function isActive(path, href) {

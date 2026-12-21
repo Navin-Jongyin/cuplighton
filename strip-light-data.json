@@ -7,10 +7,10 @@
     {"id": "landscape-facade", "name": "แลนด์สเคป/ฟาซาด", "nameEn": "Landscape/Facade", "families": ["SF15", "SF16"]}
   ],
   "families": {
-    "F15": {"material": "PVC", "image": "images/strips/f15.jpg"},
-    "F16": {"material": "PVC", "image": "images/strips/f16.jpg"},
-    "SF15": {"material": "Silicone", "image": "images/strips/sf15.jpg"},
-    "SF16": {"material": "Silicone", "image": "images/strips/sf16.jpg"}
+    "F15": {"material": "PVC", "image": "images/strips/f15.webp"},
+    "F16": {"material": "PVC", "image": "images/strips/f16.webp"},
+    "SF15": {"material": "Silicone", "image": "images/strips/sf15.webp"},
+    "SF16": {"material": "Silicone", "image": "images/strips/sf16.webp"}
   },
   "commonSpecs": {
     "cri": ">80, >90",

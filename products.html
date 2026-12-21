@@ -21,7 +21,7 @@
     <header class="header">
         <div class="container nav flex">
             <a href="index.html" class="logo">
-                <img src="images/logo/Logo.png" alt="Logo">
+                <img src="images/logo/Logo.webp" alt="Logo">
             </a>
             <nav>
                 <ul class="flex nav-links">
@@ -190,11 +190,25 @@
                                 <p id="page-subtitle">Showing all items</p>
                             </div>
                             <div class="product-sort">
-                                <label for="product-sort">Sort by</label>
-                                <select id="product-sort" aria-label="Sort products">
-                                    <option value="name-asc">Name: A–Z</option>
-                                    <option value="name-desc">Name: Z–A</option>
-                                </select>
+                                <span class="product-sort-label" id="product-sort-label">Sort by</span>
+                                <div class="sort-dropdown" id="product-sort">
+                                    <button type="button" class="sort-dropdown-toggle" id="product-sort-toggle"
+                                        aria-haspopup="listbox" aria-expanded="false"
+                                        aria-labelledby="product-sort-label product-sort-toggle">
+                                        <span class="sort-dropdown-value">Name: A–Z</span>
+                                        <svg class="sort-dropdown-chevron" xmlns="http://www.w3.org/2000/svg" width="16"
+                                            height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                            aria-hidden="true">
+                                            <polyline points="6 9 12 15 18 9"></polyline>
+                                        </svg>
+                                    </button>
+                                    <ul class="sort-dropdown-menu" role="listbox" tabindex="-1"
+                                        aria-labelledby="product-sort-label" hidden>
+                                        <li role="option" data-value="name-asc" aria-selected="true">Name: A–Z</li>
+                                        <li role="option" data-value="name-desc" aria-selected="false">Name: Z–A</li>
+                                    </ul>
+                                </div>
                             </div>
                         </div>
 
@@ -246,7 +260,7 @@
         <div class="container">
             <div class="footer-grid">
                 <div class="footer-brand">
-                    <img src="images/logo/Logo.png" alt="Cup Lighton">
+                    <img src="images/logo/Logo.webp" alt="Cup Lighton" loading="lazy">
                     <p>Professional lighting solutions and distribution.</p>
                 </div>
                 <div>
@@ -649,9 +663,70 @@
 
         // Product sort
         const productSort = document.getElementById('product-sort');
-        productSort.addEventListener('change', () => {
-            currentSort = productSort.value;
-            renderProducts();
+        const sortToggle = productSort.querySelector('.sort-dropdown-toggle');
+        const sortValueEl = productSort.querySelector('.sort-dropdown-value');
+        const sortMenu = productSort.querySelector('.sort-dropdown-menu');
+        const sortOptions = Array.from(sortMenu.querySelectorAll('[role="option"]'));
+        let sortActiveIdx = 0;
+
+        function setSortActive(idx) {
+            sortActiveIdx = (idx + sortOptions.length) % sortOptions.length;
+            sortOptions.forEach((opt, i) => opt.classList.toggle('is-active', i === sortActiveIdx));
+        }
+
+        function openSortMenu() {
+            sortMenu.hidden = false;
+            productSort.classList.add('is-open');
+            sortToggle.setAttribute('aria-expanded', 'true');
+            setSortActive(sortOptions.findIndex(opt => opt.dataset.value === currentSort));
+            sortMenu.focus();
+        }
+
+        function closeSortMenu(returnFocus = true) {
+            sortMenu.hidden = true;
+            productSort.classList.remove('is-open');
+            sortToggle.setAttribute('aria-expanded', 'false');
+            if (returnFocus) sortToggle.focus();
+        }
+
+        function chooseSort(opt) {
+            sortOptions.forEach(o => o.setAttribute('aria-selected', String(o === opt)));
+            sortValueEl.textContent = opt.textContent;
+            closeSortMenu();
+            if (currentSort !== opt.dataset.value) {
+                currentSort = opt.dataset.value;
+                renderProducts();
+            }
+        }
+
+        sortToggle.addEventListener('click', () => {
+            sortMenu.hidden ? openSortMenu() : closeSortMenu();
+        });
+
+        sortToggle.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                openSortMenu();
+            }
+        });
+
+        sortOptions.forEach((opt, i) => {
+            opt.addEventListener('click', () => chooseSort(opt));
+            opt.addEventListener('mousemove', () => setSortActive(i));
+        });
+
+        sortMenu.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown') { e.preventDefault(); setSortActive(sortActiveIdx + 1); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); setSortActive(sortActiveIdx - 1); }
+            else if (e.key === 'Home') { e.preventDefault(); setSortActive(0); }
+            else if (e.key === 'End') { e.preventDefault(); setSortActive(sortOptions.length - 1); }
+            else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chooseSort(sortOptions[sortActiveIdx]); }
+            else if (e.key === 'Escape') { e.preventDefault(); closeSortMenu(); }
+            else if (e.key === 'Tab') { closeSortMenu(false); }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!sortMenu.hidden && !productSort.contains(e.target)) closeSortMenu(false);
         });
 
         loadProducts();

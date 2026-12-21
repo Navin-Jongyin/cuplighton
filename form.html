@@ -67,7 +67,7 @@
     <header class="header">
         <div class="container nav flex">
             <a href="index.html" class="logo">
-                <img src="images/logo/Logo.png" alt="Logo">
+                <img src="images/logo/Logo.webp" alt="Logo">
             </a>
             <nav>
                 <ul class="flex nav-links">
@@ -195,7 +195,7 @@
         <div class="container">
             <div class="footer-grid">
                 <div class="footer-brand">
-                    <img src="images/logo/Logo.png" alt="Cup Lighton">
+                    <img src="images/logo/Logo.webp" alt="Cup Lighton" loading="lazy">
                     <p>Professional lighting solutions and distribution.</p>
                 </div>
                 <div>
@@ -266,7 +266,7 @@
             fieldset.querySelector(".strip-choices").innerHTML = choices.map(([value, text, detail, image]) => `
                 <label class="strip-option">
                     <input type="radio" name="${name}" value="${escapeHtml(value)}" required>
-                    <span class="strip-option-card">${image ? `<img src="${escapeHtml(image)}" alt="">` : ""}${escapeHtml(text)}${detail ? `<small>${escapeHtml(detail)}</small>` : ""}</span>
+                    <span class="strip-option-card">${image ? `<img src="${escapeHtml(image)}" alt="" loading="lazy">` : ""}${escapeHtml(text)}${detail ? `<small>${escapeHtml(detail)}</small>` : ""}</span>
                 </label>`).join("");
         }
 
@@ -278,7 +278,7 @@
             <label class="strip-option">
                 <input type="radio" name="${name}" value="${escapeHtml(c.id)}" required>
                 <span class="strip-option-card">
-                    <img src="images/connectors/${escapeHtml(c.id)}.jpg" alt="">
+                    <img src="images/connectors/${escapeHtml(c.id)}.webp" alt="" loading="lazy">
                     <span class="strip-option-text">
                         <strong>${escapeHtml(c.name)}</strong>
                         ${escapeHtml(c.detail)}<br>${escapeHtml(c.assembly)}<br>${escapeHtml(connectorCode(c, family))}

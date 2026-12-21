@@ -674,7 +674,7 @@
   <div class="admin-shell">
     <aside class="admin-sidebar" aria-label="Admin menu">
       <div class="admin-sidebar-brand">
-        <img src="images/logo/Logo.png" alt="Cuplighton">
+        <img src="images/logo/Logo.webp" alt="Cuplighton">
       </div>
       <p class="admin-menu-label">Website</p>
       <button type="button" class="admin-menu-btn active" data-admin-view="products">Product catalog</button>
@@ -1420,7 +1420,7 @@
 
         const images = item.images?.length > 0 ? item.images : (item.image ? [item.image] : []);
         const imgsHtml = images.length > 0
-          ? images.map((url, i) => `<img src="${safeUrl(url) || 'data:,'}" class="${i === 0 ? 'active' : ''}">` ).join('')
+          ? images.map((url, i) => `<img src="${safeUrl(url) || 'data:,'}" class="${i === 0 ? 'active' : ''}" loading="lazy" decoding="async">` ).join('')
           : '<img src="" alt="No Image" class="active">';
         const navHtml = images.length > 1
           ? `<div class="card-nav"><button class="prev-img">◀</button><button class="next-img">▶</button></div>
@@ -1778,7 +1778,7 @@
         card.className = "card";
         card.innerHTML = `
           <div class="card-images">
-            <img src="${safeUrl(images[0]) || 'data:,'}" class="active" alt="">
+            <img src="${safeUrl(images[0]) || 'data:,'}" class="active" alt="" loading="lazy" decoding="async">
             ${images.length > 1 ? `<p class="img-counter">${images.length} photos</p>` : ""}
           </div>
           <div class="card-content">
