@@ -21,7 +21,7 @@
     <header class="header header--overlay">
         <div class="container nav flex">
             <a href="index.html" class="logo">
-                <img src="images/logo/Logo.webp" alt="Cup Lighton" loading="lazy">
+                <img src="images/logo/Logo.webp" alt="Cup Lighton">
             </a>
             <nav>
                 <ul class="flex nav-links">
@@ -254,6 +254,11 @@
     <script type="module">
         import { app } from "./admin-auth.js";
         import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-lite.js";
+        import { setResponsiveImage, pickVariant } from "./image-variants.js";
+
+        // Rendered card widths (styles.css .home-project-track): 3 cards in the
+        // 1440px container, 2 on tablets, 1 on phones.
+        const HOME_CARD_SIZES = "(max-width: 480px) 100vw, (max-width: 1024px) 50vw, 460px";
 
         const track = document.getElementById("home-project-track");
         const dotsWrap = document.getElementById("home-project-dots");
@@ -309,7 +314,8 @@
             }).map(project => ({
                 title: project.title || project.name || "Featured project",
                 category: [project.category, project.location].filter(Boolean).join(" · ") || "Cup Lighton Project",
-                image: safeUrl(project.image || project.images?.[0])
+                image: safeUrl(project.image || project.images?.[0]),
+                imageVariants: project.imageVariants
             }));
 
             if (!projects.length) projects = shuffle(fallbackProjects).map(project => ({
@@ -318,7 +324,7 @@
             }));
 
             track.innerHTML = "";
-            projects.forEach(project => {
+            projects.forEach((project, index) => {
                 const card = document.createElement("article");
                 card.className = "home-project-card";
 
@@ -328,10 +334,15 @@
                 const imageWrap = document.createElement("div");
                 imageWrap.className = "home-project-image";
                 const image = document.createElement("img");
-                image.src = project.image;
                 image.alt = project.title;
-                image.loading = "lazy";
                 imageWrap.appendChild(image);
+                // Thumbnail copy; the three cards shown first load before the rest.
+                setResponsiveImage(image, project, project.image, {
+                    sizes: HOME_CARD_SIZES,
+                    maxSize: 800,
+                    priority: index < 3,
+                    placeholder: imageWrap
+                });
 
                 const meta = document.createElement("span");
                 meta.className = "home-project-meta";
@@ -416,11 +427,13 @@
         function setupHeroProjectShuffle(projectItems) {
             if (!heroSlides.length) return;
 
+            // Full-width background: the copy that fits this screen (up to 1920px).
+            const heroWidth = Math.min(1920, Math.ceil(window.innerWidth * (window.devicePixelRatio || 1)));
             const seen = new Set();
             projectItems.forEach(project => {
                 const images = project.images?.length ? project.images : (project.image ? [project.image] : []);
                 images.forEach(url => {
-                    const safe = safeUrl(url);
+                    const safe = safeUrl(pickVariant(project, safeUrl(url), heroWidth));
                     if (safe && !seen.has(safe)) {
                         seen.add(safe);
                         heroPhotos.push(safe);
@@ -439,32 +452,54 @@
                 slide.classList.remove("is-active");
             });
 
-            const preload = heroPhotos.map(url => new Promise(resolve => {
+            // Load one photo at a time: the next slide is fetched only while the
+            // current one is showing, instead of every photo up front.
+            const loadPhoto = url => new Promise(resolve => {
                 const image = new Image();
+                image.decoding = "async";
                 image.onload = () => resolve(url);
                 image.onerror = () => resolve(null);
                 image.src = url;
-            }));
+            });
 
-            Promise.all(preload).then(loaded => {
-                heroPhotos = loaded.filter(Boolean);
-                if (!heroPhotos.length) return;
+            // Next photo that loads, skipping broken ones (removed from the list).
+            async function loadNext() {
+                while (heroPhotos.length) {
+                    const index = heroPhotoIndex % heroPhotos.length;
+                    if (await loadPhoto(heroPhotos[index])) {
+                        heroPhotoIndex = (index + 1) % heroPhotos.length;
+                        return heroPhotos[index];
+                    }
+                    heroPhotos.splice(index, 1);
+                }
+                return null;
+            }
 
-                heroSlides[0].style.backgroundImage = `url("${heroPhotos[0].replace(/"/g, '\\"')}")`;
+            const cssUrl = url => `url("${url.replace(/"/g, '\\"')}")`;
+
+            loadNext().then(first => {
+                if (!first) return;
+
+                heroSlides[0].style.backgroundImage = cssUrl(first);
                 heroSlides[0].classList.add("is-active");
-                heroPhotoIndex = 1;
 
-                const nextPhoto = () => {
-                    if (document.hidden || heroPhotos.length < 2) return;
+                let upcoming = heroPhotos.length > 1 ? loadNext() : null;
+                let switching = false;
+
+                const nextPhoto = async () => {
+                    if (document.hidden || !upcoming || switching) return;
+                    switching = true;
+                    const photo = await upcoming;
+                    switching = false;
+                    if (!photo) return;
 
                     const activeIndex = heroSlides.findIndex(slide => slide.classList.contains("is-active"));
                     const incomingIndex = activeIndex === 0 ? 1 : 0;
-                    const photo = heroPhotos[heroPhotoIndex % heroPhotos.length];
 
-                    heroSlides[incomingIndex].style.backgroundImage = `url("${photo.replace(/"/g, '\\"')}")`;
+                    heroSlides[incomingIndex].style.backgroundImage = cssUrl(photo);
                     heroSlides[incomingIndex].classList.add("is-active");
                     heroSlides[activeIndex].classList.remove("is-active");
-                    heroPhotoIndex = (heroPhotoIndex + 1) % heroPhotos.length;
+                    upcoming = heroPhotos.length > 1 ? loadNext() : null;
                 };
 
                 heroTimer = window.setInterval(nextPhoto, 6500);

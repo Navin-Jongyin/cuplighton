@@ -336,6 +336,9 @@
     .btn-outline:hover:not(:disabled) { background: var(--bg-dark); color: #ffffff; }
 
     .btn-sm { padding: 0.55rem 0.9rem; font-size: 0.68rem; width: auto; }
+    .optimize-note { color: var(--text-muted); font-size: 0.85rem; margin: 0 0 0.85rem; max-width: 60rem; }
+    #optimize-progress { display: block; width: 100%; max-width: 28rem; margin: 0 0 1rem; accent-color: var(--text-main); }
+    #optimizeBtn { width: auto; }
 
     /* Upload Area */
     .dashed-upload {
@@ -787,6 +790,17 @@
       </div>
 
       <div class="grid" id="productList"></div>
+    </div>
+
+    <!-- Photo optimization for photos uploaded before resizing existed -->
+    <div class="panel">
+      <h2 class="panel-title">Photo Optimization</h2>
+      <p class="optimize-note">New photos are resized automatically when you upload them. This adds small
+        copies (400, 800 and 1920&nbsp;px) to older product and project photos so the website loads them
+        faster. Originals are kept unchanged. Keep this tab open until it finishes.</p>
+      <p id="optimize-status" class="optimize-note" role="status">Checking photos…</p>
+      <progress id="optimize-progress" max="1" value="0" hidden></progress>
+      <button id="optimizeBtn" class="btn btn-outline" disabled>Optimize existing photos</button>
     </div>
   </div>
       </div>
@@ -1287,6 +1301,8 @@
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
     import { getStorage, ref, uploadBytes, getDownloadURL }
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+    import { uploadPhotos, mergeVariants, needsOptimizing, optimizeExisting } from "./image-upload.js";
+    import { pickVariant } from "./image-variants.js";
     import { listRecords, deleteRecord, openReport, referenceOf, findApplication, findConnector, recordItems, modelOf, quantityOf, totalOf, formatNumber, formatDate } from "./strip-light.js";
 
     // Nothing below runs, and the page stays hidden, until an admin is logged in.
@@ -1420,7 +1436,7 @@
 
         const images = item.images?.length > 0 ? item.images : (item.image ? [item.image] : []);
         const imgsHtml = images.length > 0
-          ? images.map((url, i) => `<img src="${safeUrl(url) || 'data:,'}" class="${i === 0 ? 'active' : ''}" loading="lazy" decoding="async">` ).join('')
+          ? images.map((url, i) => `<img src="${safeUrl(pickVariant(item, url, 400)) || 'data:,'}" class="${i === 0 ? 'active' : ''}" loading="lazy" decoding="async">` ).join('')
           : '<img src="" alt="No Image" class="active">';
         const navHtml = images.length > 1
           ? `<div class="card-nav"><button class="prev-img">◀</button><button class="next-img">▶</button></div>
@@ -1531,12 +1547,7 @@
       btn.textContent = "Uploading..."; btn.disabled = true;
 
       try {
-        const imageUrls = [];
-        for (const file of selectedFiles) {
-          const r   = ref(storage, "products/" + Date.now() + "_" + file.name);
-          await uploadBytes(r, file);
-          imageUrls.push(await getDownloadURL(r));
-        }
+        const { urls: imageUrls, variantMap } = await uploadPhotos(storage, "products", selectedFiles);
 
         let pdfUrl = "";
         if (pdfFile) {
@@ -1554,7 +1565,8 @@
 
         await addDoc(collection(db, "products"), {
           name, price: Number(price), description, category, subcategory,
-          images: imageUrls, image: imageUrls[0], pdf: pdfUrl, manual: manualUrl
+          images: imageUrls, image: imageUrls[0], pdf: pdfUrl, manual: manualUrl,
+          imageVariants: variantMap
         });
 
         // Reset
@@ -1579,6 +1591,7 @@
 
     let editProductId   = null;
     let existingImages  = []; // URLs still kept
+    let editVariants    = {}; // resized copies of existingImages (imageVariants)
     let newEditFiles    = []; // new File objects to upload
 
     editCatSelect.addEventListener("change", () =>
@@ -1595,6 +1608,7 @@
     function openEditModal(item) {
       editProductId  = item.id;
       existingImages = item.images?.length > 0 ? [...item.images] : (item.image ? [item.image] : []);
+      editVariants   = item.imageVariants || {};
       newEditFiles   = [];
       editImgPreview.innerHTML = "";
 
@@ -1624,7 +1638,7 @@
         const item = document.createElement("div");
         item.className = "existing-img-item";
         const img = document.createElement("img");
-        img.src = safeUrl(url) || "data:,";
+        img.src = safeUrl(pickVariant({ imageVariants: editVariants }, url, 400)) || "data:,";
         img.alt = "Existing product image";
         const removeBtn = document.createElement("button");
         removeBtn.className = "remove-existing";
@@ -1661,12 +1675,7 @@
 
       try {
         // Upload any new images
-        const newUrls = [];
-        for (const file of newEditFiles) {
-          const r = ref(storage, "products/" + Date.now() + "_" + file.name);
-          await uploadBytes(r, file);
-          newUrls.push(await getDownloadURL(r));
-        }
+        const { urls: newUrls, variantMap } = await uploadPhotos(storage, "products", newEditFiles);
 
         const finalImages = [...existingImages, ...newUrls];
 
@@ -1688,7 +1697,8 @@
         const updateData = {
           name, price: Number(price), description, category, subcategory,
           images: finalImages,
-          image: finalImages[0] || ""
+          image: finalImages[0] || "",
+          imageVariants: mergeVariants(editVariants, finalImages, variantMap)
         };
 
         // Only overwrite PDF if a new one was uploaded
@@ -1724,14 +1734,8 @@
       renderPreviews(projectPreview, projectFiles, () => {});
     });
 
-    async function uploadProjectImages(files) {
-      const urls = [];
-      for (const file of files) {
-        const r = ref(storage, "projects/" + Date.now() + "_" + file.name);
-        await uploadBytes(r, file);
-        urls.push(await getDownloadURL(r));
-      }
-      return urls;
+    function uploadProjectImages(files) {
+      return uploadPhotos(storage, "projects", files);
     }
 
     function projectFields(prefix) {
@@ -1778,7 +1782,7 @@
         card.className = "card";
         card.innerHTML = `
           <div class="card-images">
-            <img src="${safeUrl(images[0]) || 'data:,'}" class="active" alt="" loading="lazy" decoding="async">
+            <img src="${safeUrl(pickVariant(item, images[0], 400)) || 'data:,'}" class="active" alt="" loading="lazy" decoding="async">
             ${images.length > 1 ? `<p class="img-counter">${images.length} photos</p>` : ""}
           </div>
           <div class="card-content">
@@ -1829,8 +1833,8 @@
       const btn = document.getElementById("projectAddBtn");
       btn.textContent = "Uploading..."; btn.disabled = true;
       try {
-        const images = await uploadProjectImages(projectFiles);
-        await addDoc(collection(db, "projects"), { ...data, images, image: images[0], createdAt: Date.now() });
+        const { urls: images, variantMap } = await uploadProjectImages(projectFiles);
+        await addDoc(collection(db, "projects"), { ...data, images, image: images[0], imageVariants: variantMap, createdAt: Date.now() });
         clearProjectForm();
         toast("Project added.");
         loadProjects();
@@ -1848,6 +1852,7 @@
     const editProjectExisting = document.getElementById("edit-project-existing-images");
     let editProjectId = null;
     let projectExistingImages = [];
+    let projectEditVariants = {};
     let projectNewFiles = [];
 
     editProjectImgInput.addEventListener("change", () => {
@@ -1868,7 +1873,7 @@
         const item = document.createElement("div");
         item.className = "existing-img-item";
         const img = document.createElement("img");
-        img.src = safeUrl(url) || "data:,";
+        img.src = safeUrl(pickVariant({ imageVariants: projectEditVariants }, url, 400)) || "data:,";
         img.alt = i === 0 ? "Cover photo" : "Project photo";
         const removeBtn = document.createElement("button");
         removeBtn.className = "remove-existing";
@@ -1885,6 +1890,7 @@
     function openProjectModal(item) {
       editProjectId = item.id;
       projectExistingImages = item.images?.length ? [...item.images] : (item.image ? [item.image] : []);
+      projectEditVariants = item.imageVariants || {};
       projectNewFiles = [];
       editProjectPreview.innerHTML = "";
       document.getElementById("edit-project-title").value       = item.title || "";
@@ -1913,8 +1919,12 @@
       const btn = document.getElementById("saveProjectBtn");
       btn.textContent = "Saving..."; btn.disabled = true;
       try {
-        const images = [...projectExistingImages, ...await uploadProjectImages(projectNewFiles)];
-        await updateDoc(doc(db, "projects", editProjectId), { ...data, images, image: images[0] });
+        const uploaded = await uploadProjectImages(projectNewFiles);
+        const images = [...projectExistingImages, ...uploaded.urls];
+        await updateDoc(doc(db, "projects", editProjectId), {
+          ...data, images, image: images[0],
+          imageVariants: mergeVariants(projectEditVariants, images, uploaded.variantMap)
+        });
         projectModal.classList.remove("open");
         toast("Project updated.");
         loadProjects();
@@ -1924,6 +1934,73 @@
         btn.textContent = "Save Changes"; btn.disabled = false;
       }
     });
+
+    // ── Photo optimization: add resized copies to photos uploaded earlier ──
+    const optimizeBtn      = document.getElementById("optimizeBtn");
+    const optimizeStatus   = document.getElementById("optimize-status");
+    const optimizeProgress = document.getElementById("optimize-progress");
+
+    async function photosToOptimize() {
+      const [products, projects] = await Promise.all(
+        ["products", "projects"].map(async name => {
+          const snap = await getDocs(collection(db, name));
+          return snap.docs.map(d => ({ ...d.data(), id: d.id, _collection: name }));
+        }));
+      return [...products, ...projects].filter(needsOptimizing);
+    }
+
+    function countPhotos(items) {
+      return items.reduce((n, item) => n + (item.images?.length || (item.image ? 1 : 0)), 0);
+    }
+
+    async function refreshOptimizeStatus() {
+      try {
+        const pending = await photosToOptimize();
+        optimizeStatus.textContent = pending.length
+          ? `${pending.length} product(s) or project(s) have photos without resized copies.`
+          : "All product and project photos are optimized.";
+        optimizeBtn.disabled = pending.length === 0;
+      } catch (err) {
+        optimizeStatus.textContent = "Could not check photos: " + err.message;
+      }
+    }
+
+    optimizeBtn.addEventListener("click", async () => {
+      optimizeBtn.disabled = true;
+      const pending = await photosToOptimize();
+      optimizeProgress.max = Math.max(1, countPhotos(pending));
+      optimizeProgress.value = 0;
+      optimizeProgress.hidden = false;
+      let failed = 0;
+      let corsBlocked = false;
+
+      for (const [i, item] of pending.entries()) {
+        optimizeStatus.textContent = `Optimizing ${i + 1} of ${pending.length}: ${item.name || item.title || item.id}…`;
+        const result = await optimizeExisting(storage, item, () => { optimizeProgress.value += 1; });
+        if (result.imageVariants) {
+          // Only the resized-copy list is written; all other fields stay as they are.
+          await updateDoc(doc(db, item._collection, item.id), { imageVariants: result.imageVariants })
+            .catch(err => { console.error(err); failed += 1; });
+        }
+        failed += result.failed.length;
+        if (result.failed.some(f => f.stage === "download")) corsBlocked = true;
+        result.failed.forEach(f => console.warn("Could not optimize", f.url, f.error));
+      }
+
+      optimizeProgress.hidden = true;
+      if (corsBlocked) {
+        toast("The browser could not download the existing photos. Apply firebase/storage-cors.json to the bucket (see README), then try again.", { type: "error" });
+      } else if (failed) {
+        toast(`${failed} photo(s) could not be optimized. Details are in the browser console.`, { type: "error" });
+      } else {
+        toast("Existing photos optimized.");
+      }
+      await refreshOptimizeStatus();
+      loadProducts();
+      if (projectsLoaded) loadProjects();
+    });
+
+    refreshOptimizeStatus();
 
     // Sidebar: products vs stock (embedded, no separate page)
     const viewProducts = document.getElementById("view-products");

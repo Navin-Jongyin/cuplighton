@@ -2772,3 +2772,29 @@ nav {
         display: none;
     }
 }
+
+/* Loading placeholder for gallery photos (set by image-variants.js).
+   The image boxes already have a fixed aspect ratio, so the layout does not
+   move; this only adds a soft shimmer over their grey background until the
+   photo has arrived. */
+.img-placeholder {
+    background-image: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    animation: img-shimmer 1.4s linear infinite;
+}
+
+.img-placeholder > img {
+    opacity: 0;
+}
+
+@keyframes img-shimmer {
+    from { background-position: 150% 0; }
+    to { background-position: -50% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .img-placeholder {
+        animation: none;
+    }
+}

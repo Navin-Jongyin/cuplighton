@@ -304,7 +304,12 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-        import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+        import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-lite.js";
+        import { setResponsiveImage, pickVariant } from "./image-variants.js";
+
+        // Rendered card widths (styles.css .product-grid): 4 columns beside the
+        // sidebar on wide screens, then 3, 2 and 1 as the screen narrows.
+        const PRODUCT_CARD_SIZES = "(max-width: 480px) 100vw, (max-width: 1024px) 50vw, 340px";
 
         const firebaseConfig = {
             apiKey: "AIzaSyD8JyqoRLjwn93CsL9iOkZ8w79VT2OU5VI",
@@ -403,15 +408,21 @@
                 return;
             }
 
-            filtered.forEach(product => {
+            filtered.forEach((product, index) => {
                 const article = document.createElement('article');
                 article.className = 'product-card';
                 const imageWrap = document.createElement('div');
                 imageWrap.className = 'product-image';
                 const img = document.createElement('img');
-                img.src = safeUrl(product.image) || 'data:,';
                 img.alt = product.name || 'Product image';
                 imageWrap.appendChild(img);
+                // Thumbnail copy, never the original. The first row loads first.
+                setResponsiveImage(img, product, safeUrl(product.image) || 'data:,', {
+                    sizes: PRODUCT_CARD_SIZES,
+                    maxSize: 800,
+                    priority: index < 4,
+                    placeholder: imageWrap
+                });
 
                 const infoWrap = document.createElement('div');
                 infoWrap.className = 'product-info';
@@ -466,7 +477,9 @@
             modalImgTrack.innerHTML = '';
             images.forEach((url, i) => {
                 const img = document.createElement('img');
-                img.src = safeUrl(url) || 'data:,';
+                img.src = safeUrl(pickVariant(product, url, 800)) || 'data:,';
+                img.decoding = 'async';
+                if (i > 0) img.loading = 'lazy';
                 img.alt = product.name;
                 img.style.cssText = `width:100%;height:100%;object-fit:cover;display:${i === 0 ? 'block' : 'none'};`;
                 modalImgTrack.appendChild(img);

@@ -129,6 +129,7 @@
     <script type="module">
         import { app } from "./admin-auth.js";
         import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-lite.js";
+        import { setResponsiveImage, pickVariant } from "./image-variants.js";
 
         const grid = document.getElementById("project-grid");
 
@@ -162,9 +163,14 @@
             grid.appendChild(el("p", "project-empty", text));
         }
 
+        // Rendered card widths (styles.css .project-grid): two columns inside the
+        // 1440px container, one column up to 768px; featured cards span the row.
+        const CARD_SIZES = "(max-width: 768px) 100vw, (max-width: 1440px) 50vw, 680px";
+        const WIDE_CARD_SIZES = "(max-width: 1440px) 100vw, 1344px";
+
         function render(projects) {
             grid.innerHTML = "";
-            projects.forEach((project) => {
+            projects.forEach((project, index) => {
                 const images = imagesOf(project);
                 if (images.length === 0) return;
 
@@ -173,12 +179,18 @@
                 button.type = "button";
                 button.setAttribute("aria-label", `View photos of ${project.title || "this project"}`);
                 const img = el("img");
-                img.src = images[0];
                 img.alt = project.title || "Project photo";
-                img.loading = "lazy";
                 button.appendChild(img);
+                // Thumbnails only; the first row is visible at once, so it loads first.
+                setResponsiveImage(img, project, images[0], {
+                    sizes: project.featured ? WIDE_CARD_SIZES : CARD_SIZES,
+                    // Featured cards are full-width banners: allow the 1920px copy there.
+                    maxSize: project.featured ? 1920 : 800,
+                    priority: index < 2,
+                    placeholder: button
+                });
                 if (images.length > 1) button.appendChild(el("span", "project-photo-count", `${images.length} photos`));
-                button.addEventListener("click", () => openLightbox(project, images));
+                button.addEventListener("click", () => openLightbox(project, images, img.currentSrc));
 
                 const info = el("div", "project-info");
                 info.appendChild(el("span", "project-category", metaOf(project)));
@@ -197,22 +209,48 @@
         const boxCount = document.getElementById("lightbox-count");
         const prevBtn = document.getElementById("lightbox-prev");
         const nextBtn = document.getElementById("lightbox-next");
-        let current = { images: [], index: 0, opener: null };
+        let current = { project: null, images: [], index: 0, opener: null };
 
-        function showPhoto(index) {
-            const { images } = current;
-            current.index = (index + images.length) % images.length;
-            boxImg.src = images[current.index];
-            boxCount.textContent = images.length > 1 ? `${current.index + 1} / ${images.length}` : "";
+        // Full-screen copy (up to 1920 px) sized to this screen; never the original.
+        function fullSizeOf(url) {
+            const needed = Math.min(1920, Math.ceil(Math.max(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1)));
+            return pickVariant(current.project, url, needed);
         }
 
-        function openLightbox(project, images) {
-            current = { images, index: 0, opener: document.activeElement };
+        // Shows `preview` (a copy already in the browser cache, e.g. the card
+        // thumbnail) at once, then swaps in the full-screen copy when it arrives.
+        function showPhoto(index, preview) {
+            const { images } = current;
+            current.index = (index + images.length) % images.length;
+            const full = fullSizeOf(images[current.index]);
+            boxCount.textContent = images.length > 1 ? `${current.index + 1} / ${images.length}` : "";
+
+            const token = (showPhoto.token = (showPhoto.token || 0) + 1);
+            if (preview && preview !== full) {
+                boxImg.src = preview;
+                const loader = new Image();
+                loader.decoding = "async";
+                loader.onload = () => { if (showPhoto.token === token) boxImg.src = full; };
+                loader.src = full;
+            } else {
+                boxImg.src = full;
+            }
+
+            // Warm up the neighbours so arrowing through stays instant.
+            if (images.length > 1) {
+                [current.index + 1, current.index - 1].forEach(i => {
+                    new Image().src = fullSizeOf(images[(i + images.length) % images.length]);
+                });
+            }
+        }
+
+        function openLightbox(project, images, preview) {
+            current = { project, images, index: 0, opener: document.activeElement };
             document.getElementById("lightbox-title").textContent = project.title || "";
             document.getElementById("lightbox-meta").textContent = metaOf(project);
             boxImg.alt = project.title || "Project photo";
             prevBtn.hidden = nextBtn.hidden = images.length < 2;
-            showPhoto(0);
+            showPhoto(0, preview);
             box.hidden = false;
             document.body.style.overflow = "hidden";
             document.getElementById("lightbox-close").focus();

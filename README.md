@@ -108,6 +108,46 @@ Edit `product.json` to add new products. Follow this structure:
 }
 ```
 
+## 🖼️ Photo Storage and Optimization
+
+Product and project photos are uploaded from the admin page (`showprod.html`) to Firebase Storage.
+Each upload stores:
+
+- the **original**, unchanged, in `products/` or `projects/`;
+- three **resized copies** next to it (`<name>__400.webp`, `__800.webp`, `__1920.webp`; longest edge at
+  most 400, 800 and 1920 px, never upscaled). They are made in the admin's browser (`image-upload.js`),
+  so no Cloud Functions, extension or paid plan is needed. Browsers that cannot encode WebP (older
+  Safari) save PNG/JPEG copies instead.
+
+The copies are recorded on the Firestore document in `imageVariants`, keyed by the original's download
+token. `images` and `image` still hold the original URLs, so nothing that reads them breaks. The public
+pages (`image-variants.js`) show the 400/800 px copies in grids, 800 px in the product quick view and up
+to 1920 px in the project lightbox and the home page hero. They fall back to the original when a photo
+has no copies.
+
+**Caching.** Every file gets a new, unique name on upload and is never overwritten, so the copies are
+served with `Cache-Control: public, max-age=31536000, immutable` and originals with
+`public, max-age=604800`. A changed photo is always a new URL, so visitors never see a stale one.
+
+### Optimizing photos uploaded earlier
+
+Admin page → **Product catalog** → **Photo Optimization** → *Optimize existing photos*. It adds the
+resized copies to every product and project photo that lacks them and sets the Cache-Control header on
+the originals. It never deletes or overwrites an original, only writes the `imageVariants` field, and
+can be run again safely (it skips photos that are already done).
+
+It downloads the originals in the browser, which needs a one-time CORS setting on the bucket (free):
+
+```bash
+gcloud storage buckets update gs://cuplighton-72192.firebasestorage.app --cors-file=firebase/storage-cors.json
+# or, with the older tool:
+gsutil cors set firebase/storage-cors.json gs://cuplighton-72192.firebasestorage.app
+```
+
+`firebase/storage-cors.json` allows only `GET`/`HEAD` (reading files). Reading a file still needs its
+secret download token, so this exposes nothing new. To restrict it further, replace `"*"` with the
+site's own origins.
+
 ### Product Categories
 
 **Indoor:**
