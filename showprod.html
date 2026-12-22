@@ -729,8 +729,8 @@
             <option value="Indoor">Indoor</option>
             <option value="Outdoor">Outdoor</option>
             <option value="Decoratives">Decoratives</option>
-            <option value="LED/Other">LED / Other</option>
-            <option value="Strip Light">Strip Light</option>
+            <option value="LED/Other">LED Lamp / Other</option>
+            <option value="Strip Light">LED Strip Light / Neon Flex</option>
             <option value="European Classic Lighting">European Classic Lighting</option>
           </select>
         </div>
@@ -922,8 +922,8 @@
             <option value="Indoor">Indoor</option>
             <option value="Outdoor">Outdoor</option>
             <option value="Decoratives">Decoratives</option>
-            <option value="LED/Other">LED / Other</option>
-            <option value="Strip Light">Strip Light</option>
+            <option value="LED/Other">LED Lamp / Other</option>
+            <option value="Strip Light">LED Strip Light / Neon Flex</option>
             <option value="European Classic Lighting">European Classic Lighting</option>
           </select>
         </div>
@@ -1339,14 +1339,12 @@
     });
 
     const subcategories = {
-      Indoor:     ["Recessed", "Surface", "Pendant", "Chandelier", "Track Light"],
-      Outdoor:    ["Ceiling", "Wall", "Bollard", "In Ground", "Solar", "Pillar",
-                   "Post Top", "Street Light", "Flood Light", "Underwater",
-                   "Decorative", "L-Column", "High Bay/Low Bay"],
-      Decoratives:["Table Lamp", "Floor Lamp"],
+      Indoor:     ["Chandelier", "Pendant", "Recessed", "Surface", "Track Light"],
+      Outdoor:    ["Bollard", "Ceiling", "Decorative", "Flood Light", "High Bay/Low Bay", "In Ground", "L-Column", "Pillar", "Post Top", "Solar", "Street Light", "Underwater", "Wall"],
+      Decoratives:["Floor Lamp", "Table Lamp"],
       "LED/Other":["Bulb", "LED Strip", "Others"],
-      "Strip Light":["Pool", "Landscape/Facade", "Indoor Strip", "Accessories"],
-      "European Classic Lighting":["Chandelier", "Pendant", "Wall Sconce", "Ceiling", "Table Lamp", "Floor Lamp", "Lantern"]
+      "Strip Light":["Accessories", "Indoor Strip", "Landscape/Facade", "Pool", "Sauna and Steam Room"],
+      "European Classic Lighting":["Ceiling", "Chandelier", "Floor Lamp", "Lantern", "Pendant", "Table Lamp", "Wall Sconce"]
     };
 
     // ── Shared helper: populate a subcategory <select> ──
@@ -1411,6 +1409,13 @@
       displayProducts(allProducts);
     }
 
+    // Display names for categories whose stored value differs from the label
+    const CATEGORY_LABELS = {
+      "LED/Other": "LED Lamp / Other",
+      "Strip Light": "LED Strip Light / Neon Flex",
+    };
+    const categoryLabel = (c) => CATEGORY_LABELS[c] || c;
+
     function populateFilters() {
       const cat = document.getElementById("filterCategory");
       const sub = document.getElementById("filterSubcategory");
@@ -1418,9 +1423,9 @@
       sub.querySelectorAll("option:not([value=''])").forEach(o => o.remove());
       Object.keys(subcategories).forEach(c => {
         const opt = document.createElement("option");
-        opt.value = c; opt.textContent = c; cat.appendChild(opt);
+        opt.value = c; opt.textContent = categoryLabel(c); cat.appendChild(opt);
       });
-      Object.values(subcategories).flat().forEach(s => {
+      [...new Set(Object.values(subcategories).flat())].sort((a, b) => a.localeCompare(b)).forEach(s => {
         const opt = document.createElement("option");
         opt.value = s; opt.textContent = s; sub.appendChild(opt);
       });
@@ -1450,7 +1455,7 @@
           </div>
           <div class="card-content">
             <div class="card-tags">
-              <span>${escapeHtml(item.category)}</span>
+              <span>${escapeHtml(categoryLabel(item.category))}</span>
               <span>${escapeHtml(item.subcategory)}</span>
             </div>
             <h3>${escapeHtml(item.name)}</h3>

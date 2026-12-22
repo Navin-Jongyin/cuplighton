@@ -34,7 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (pageSubtitle) pageSubtitle.textContent = `Showing all items in ${categoryText}`;
 
                     // Dispatch a custom event for the products module to listen to
-                    window.dispatchEvent(new CustomEvent('categoryFilter', { detail: { category: categoryText } }));
+                    window.dispatchEvent(new CustomEvent('categoryFilter', { detail: { category: link.dataset.category || categoryText } }));
                 });
             }
         });
@@ -57,7 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (pageSubtitle) pageSubtitle.textContent = `Showing results for ${subCategoryText}`;
                 
                 // Dispatch event for subcategory filter
-                window.dispatchEvent(new CustomEvent('subcategoryFilter', { detail: { subcategory: subCategoryText, category: parentCategoryText } }));
+                window.dispatchEvent(new CustomEvent('subcategoryFilter', { detail: { subcategory: subCategoryText, category: parentCategoryLink.dataset.category || parentCategoryText } }));
             });
         });
 

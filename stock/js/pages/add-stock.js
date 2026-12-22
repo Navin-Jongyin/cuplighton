@@ -166,11 +166,13 @@ export function render(root, ctx) {
       );
 
       let html = "";
-      if (q && !options.some((o) => o.label.toLowerCase() === q)) {
-        html += `<div class="custom-dropdown-item custom-dropdown-create" data-val="${escapeHtml(filter)}" data-new="true">
+      const showCreate = q && !options.some((o) => o.label.toLowerCase() === q);
+      const createHtml = showCreate
+        ? `<div class="custom-dropdown-item custom-dropdown-create" data-val="${escapeHtml(filter)}" data-new="true">
           <span>+ Use "${escapeHtml(filter)}" (New)</span>
-        </div>`;
-      }
+        </div>`
+        : "";
+      html += createHtml;
 
       if (filtered.length) {
         html += filtered
@@ -185,6 +187,8 @@ export function render(root, ctx) {
         `
           )
           .join("");
+        // Also offer "add new" at the bottom so it's reachable after scrolling the list
+        html += createHtml;
       } else if (!q) {
         html += `<div class="custom-dropdown-item text-muted" style="cursor:default">No options found</div>`;
       }
