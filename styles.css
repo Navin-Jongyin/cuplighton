@@ -428,6 +428,206 @@ nav {
     transform: translateY(-7px) rotate(-45deg);
 }
 
+/* Product search (added by script.js): icon that expands into a field */
+.nav-search {
+    display: flex;
+    align-items: center;
+    height: 40px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 999px;
+    transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.nav-search:hover,
+.nav-search.is-open {
+    border-color: var(--accent-gold);
+}
+
+.nav-search.is-open {
+    background: rgba(0, 0, 0, 0.35);
+}
+
+.nav-search-input {
+    width: 0;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #ffffff;
+    font: inherit;
+    font-size: 0.875rem;
+    opacity: 0;
+    transition: width var(--transition-smooth), padding var(--transition-smooth), opacity var(--transition-fast);
+}
+
+.nav-search-input::placeholder {
+    color: var(--text-on-dark-dim);
+}
+
+.nav-search-input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.nav-search.is-open .nav-search-input {
+    width: 220px;
+    padding: 0 0.25rem 0 1.1rem;
+    opacity: 1;
+}
+
+.nav-search-toggle {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #ffffff;
+    cursor: pointer;
+    transition: color var(--transition-fast);
+}
+
+.nav-search:hover .nav-search-toggle,
+.nav-search.is-open .nav-search-toggle,
+.nav-search-toggle:focus-visible {
+    color: var(--accent-gold);
+}
+
+.nav-search-toggle:focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
+}
+
+.nav-search {
+    position: relative;
+}
+
+/* Matching products, under the search field */
+.nav-search-panel {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 360px;
+    max-width: calc(100vw - 2 * var(--gutter));
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+    z-index: 5;
+}
+
+.nav-search-panel[hidden] {
+    display: none;
+}
+
+.nav-search-results {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: min(420px, 60vh);
+    overflow-y: auto;
+}
+
+.nav-search-result {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.6rem 1rem;
+    border-left: 3px solid transparent;
+    cursor: pointer;
+}
+
+.nav-search-result + .nav-search-result {
+    border-top: 1px solid var(--bg-tertiary);
+}
+
+.nav-search-result[aria-selected="true"] {
+    background: var(--bg-secondary);
+    border-left-color: var(--accent-gold);
+}
+
+.nav-search-thumb {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    background: var(--bg-secondary);
+    overflow: hidden;
+}
+
+.nav-search-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+    display: block;
+}
+
+.nav-search-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.nav-search-name {
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nav-search-name mark {
+    background: none;
+    color: inherit;
+    font-weight: 600;
+    box-shadow: inset 0 -0.35em 0 var(--accent-glow);
+}
+
+.nav-search-category {
+    margin-top: 0.1rem;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nav-search-status {
+    margin: 0;
+    padding: 0.6rem 1rem;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    border-top: 1px solid var(--bg-tertiary);
+}
+
+.nav-search-results:empty + .nav-search-status {
+    border-top: 0;
+    padding: 1rem;
+    font-size: 0.85rem;
+}
+
+.nav-search-all {
+    display: block;
+    padding: 0.75rem 1rem;
+    background: var(--bg-dark);
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+}
+
+.nav-search-all:hover,
+.nav-search-all:focus-visible {
+    color: var(--accent-gold);
+}
+
+.nav-search-all[hidden] {
+    display: none;
+}
+
 /* ── Homepage hero ─────────────────────────────────── */
 .hero {
     min-height: 100vh;
@@ -2444,6 +2644,44 @@ nav {
         display: block;
     }
 
+    nav {
+        gap: 0.75rem;
+    }
+
+    .header .nav {
+        position: relative;
+    }
+
+    /* Open search covers the logo so the field gets the full row */
+    .nav-search.is-open {
+        position: absolute;
+        top: 50%;
+        left: var(--gutter);
+        right: calc(var(--gutter) + 44px);
+        transform: translateY(-50%);
+        background: var(--bg-dark);
+        z-index: 2;
+    }
+
+    .nav-search.is-open .nav-search-input {
+        width: 100%;
+        flex: 1;
+    }
+
+    .nav-search-panel {
+        left: 0;
+        width: auto;
+        max-width: none;
+    }
+
+    .header.search-open {
+        background: var(--bg-dark);
+    }
+
+    .header.search-open .logo {
+        visibility: hidden;
+    }
+
     .nav-links {
         display: none;
         position: fixed;
@@ -2608,8 +2846,8 @@ nav {
 }
 
 .carousel-arrow:hover {
-    border-color: var(--gold);
-    color: var(--gold);
+    border-color: var(--accent-gold);
+    color: var(--accent-gold);
 }
 
 .carousel-dots {
@@ -2631,7 +2869,7 @@ nav {
 .carousel-dot.active {
     width: 24px;
     border-radius: 999px;
-    background: var(--gold);
+    background: var(--accent-gold);
 }
 
 .showcase-loading {
@@ -2680,7 +2918,7 @@ nav {
     width: 38px;
     height: 38px;
     padding: 3px;
-    border: 1px solid var(--gold);
+    border: 1px solid var(--accent-gold);
     border-radius: 50%;
 }
 
@@ -2692,7 +2930,7 @@ nav {
 }
 
 .social-mark {
-    color: var(--gold);
+    color: var(--accent-gold);
     font-size: 0.55rem;
 }
 
@@ -2731,7 +2969,7 @@ nav {
 }
 
 .social-preview-footer span {
-    color: var(--gold);
+    color: var(--accent-gold);
 }
 
 @media (max-width: 1024px) {

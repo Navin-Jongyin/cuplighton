@@ -168,18 +168,18 @@
                             <div class="price-inputs">
                                 <div class="price-input-group">
                                     <label>Min (฿)</label>
-                                    <input type="number" id="price-min-text" min="0" max="5000" value="0" step="1">
+                                    <input type="number" id="price-min-text" min="0" max="10000" value="0" step="1">
                                 </div>
                                 <span class="price-input-sep">–</span>
                                 <div class="price-input-group">
                                     <label>Max (฿)</label>
-                                    <input type="number" id="price-max-text" min="0" max="5000" value="5000" step="1">
+                                    <input type="number" id="price-max-text" min="0" max="10000" value="10000" step="1">
                                 </div>
                             </div>
                             <div class="price-slider-track" id="price-slider-track">
                                 <div class="price-slider-fill" id="price-slider-fill"></div>
-                                <input type="range" id="price-min" class="price-range-input" min="0" max="5000" value="0" step="1">
-                                <input type="range" id="price-max" class="price-range-input" min="0" max="5000" value="5000" step="1">
+                                <input type="range" id="price-min" class="price-range-input" min="0" max="10000" value="0" step="1">
+                                <input type="range" id="price-max" class="price-range-input" min="0" max="10000" value="10000" step="1">
                             </div>
                         </div>
                     </aside>
@@ -305,30 +305,18 @@
     <script src="script.js"></script>
 
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-        import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-lite.js";
         import { setResponsiveImage, pickVariant } from "./image-variants.js";
+        import { loadProducts as fetchProducts, productMatches } from "./product-search.js";
 
         // Rendered card widths (styles.css .product-grid): 4 columns beside the
         // sidebar on wide screens, then 3, 2 and 1 as the screen narrows.
         const PRODUCT_CARD_SIZES = "(max-width: 480px) 100vw, (max-width: 1024px) 50vw, 340px";
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyD8JyqoRLjwn93CsL9iOkZ8w79VT2OU5VI",
-            authDomain: "cuplighton-72192.firebaseapp.com",
-            projectId: "cuplighton-72192",
-            storageBucket: "cuplighton-72192.firebasestorage.app",
-            messagingSenderId: "60391723671",
-            appId: "1:60391723671:web:fc2b7b509b99b595f74fd2"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-
         let allProducts = [];
         let currentCategory = null;
         let currentSubcategory = null;
         let currentSort = 'name-asc';
+        let currentSearch = (new URLSearchParams(window.location.search).get('q') || '').trim();
 
         const productGrid = document.getElementById('product-grid');
         const modal = document.getElementById('product-modal');
@@ -358,12 +346,10 @@
 
         async function loadProducts() {
             try {
-                const snapshot = await getDocs(collection(db, "products"));
-                allProducts = [];
-                snapshot.forEach(docSnap => {
-                    allProducts.push({ ...docSnap.data(), id: docSnap.id });
-                });
-                
+                allProducts = await fetchProducts();
+                const prices = allProducts.map(p => Number(p.price)).filter(Number.isFinite);
+                if (prices.length) setPriceMax(Math.max(...prices));
+
                 renderProducts();
                 checkUrlParams();
             } catch (error) {
@@ -387,13 +373,23 @@
             // Price range filter
             const priceMin = parseInt(document.getElementById('price-min')?.value || 0);
             const priceMax = parseInt(document.getElementById('price-max')?.value || 200000);
-            filtered = filtered.filter(p => Number(p.price) >= priceMin && Number(p.price) <= priceMax);
+            // A product without a price is never hidden by the price range.
+            filtered = filtered.filter(p => {
+                const price = Number(p.price);
+                return !Number.isFinite(price) || (price >= priceMin && price <= priceMax);
+            });
 
             // Also check checkboxes
             const checkedSubcategories = Array.from(document.querySelectorAll('.category-checkbox input[type="checkbox"]:checked')).map(cb => cb.value);
             if (checkedSubcategories.length > 0) {
                 filtered = filtered.filter(p => checkedSubcategories.includes(p.subcategory));
             }
+
+            // Navbar search: every word must appear in the name or category.
+            if (currentSearch) {
+                filtered = filtered.filter(p => productMatches(p, currentSearch));
+            }
+            updateSearchHeading(filtered.length);
 
             const sortDirection = currentSort === 'name-desc' ? -1 : 1;
             filtered = [...filtered].sort((a, b) => {
@@ -406,7 +402,12 @@
             });
 
             if (filtered.length === 0) {
-                productGrid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; padding: 3rem;">No products found in this category.</p>`;
+                const empty = document.createElement('p');
+                empty.style.cssText = 'grid-column: 1/-1; text-align: center; padding: 3rem;';
+                empty.textContent = currentSearch
+                    ? `No products match "${currentSearch}".`
+                    : 'No products found in this category.';
+                productGrid.appendChild(empty);
                 return;
             }
 
@@ -468,6 +469,44 @@
                 window.updateContent();
             }
         }
+
+        // While a search is active the heading shows it; the category
+        // heading (set by script.js) comes back when the search is cleared.
+        const pageTitleEl = document.getElementById('page-title');
+        const pageSubtitleEl = document.getElementById('page-subtitle');
+        let headingBeforeSearch = null;
+
+        function updateSearchHeading(count) {
+            if (currentSearch) {
+                if (!headingBeforeSearch) {
+                    headingBeforeSearch = { title: pageTitleEl.textContent, subtitle: pageSubtitleEl.textContent };
+                }
+                pageTitleEl.textContent = `Search: "${currentSearch}"`;
+                pageSubtitleEl.textContent = `${count} ${count === 1 ? 'product' : 'products'} found`;
+            } else if (headingBeforeSearch) {
+                pageTitleEl.textContent = headingBeforeSearch.title;
+                pageSubtitleEl.textContent = headingBeforeSearch.subtitle;
+                headingBeforeSearch = null;
+            }
+        }
+
+        // script.js sets the category heading just before a filter event.
+        function rememberCategoryHeading() {
+            if (headingBeforeSearch) {
+                headingBeforeSearch = { title: pageTitleEl.textContent, subtitle: pageSubtitleEl.textContent };
+            }
+        }
+
+        // A suggestion in the navbar search was chosen.
+        window.addEventListener('productOpen', (e) => {
+            const product = allProducts.find(p => p.id === e.detail.id);
+            if (product) openQuickView(product);
+        });
+
+        window.addEventListener('productSearch', (e) => {
+            currentSearch = e.detail.query;
+            renderProducts();
+        });
 
         function openQuickView(product) {
             // Support both images[] array (new) and image string (legacy)
@@ -574,6 +613,9 @@
 
         function checkUrlParams() {
             const params = new URLSearchParams(window.location.search);
+            const productId = params.get('product');
+            const linkedProduct = productId && allProducts.find(p => p.id === productId);
+            if (linkedProduct) openQuickView(linkedProduct);
             const cat = params.get('category');
             if (cat) {
                 currentCategory = cat;
@@ -592,18 +634,21 @@
 
         // Event Listeners from script.js
         window.addEventListener('categoryFilter', (e) => {
+            rememberCategoryHeading();
             currentCategory = e.detail.category;
             currentSubcategory = null;
             renderProducts();
         });
 
         window.addEventListener('subcategoryFilter', (e) => {
+            rememberCategoryHeading();
             currentCategory = e.detail.category;
             currentSubcategory = e.detail.subcategory;
             renderProducts();
         });
 
         window.addEventListener('clearFilters', () => {
+            rememberCategoryHeading();
             currentCategory = null;
             currentSubcategory = null;
             renderProducts();
@@ -615,7 +660,20 @@
         const priceMinText   = document.getElementById('price-min-text');
         const priceMaxText   = document.getElementById('price-max-text');
         const priceSliderFill = document.getElementById('price-slider-fill');
-        const PRICE_MAX = 5000;
+        // Top of the price range: 10,000 ฿, raised after loading if a product
+        // costs more, so no product is hidden by the default range.
+        const DEFAULT_PRICE_MAX = 10000;
+        let PRICE_MAX = DEFAULT_PRICE_MAX;
+
+        function setPriceMax(highestPrice) {
+            const newMax = Math.max(DEFAULT_PRICE_MAX, Math.ceil(highestPrice / 1000) * 1000);
+            if (newMax === PRICE_MAX) return;
+            const wasAtTop = parseInt(priceMaxInput.value) >= PRICE_MAX;
+            PRICE_MAX = newMax;
+            [priceMinInput, priceMaxInput, priceMinText, priceMaxText].forEach(el => { el.max = PRICE_MAX; });
+            if (wasAtTop) priceMaxInput.value = PRICE_MAX;
+            updateSliderUI();
+        }
 
         function updateSliderUI() {
             let minVal = parseInt(priceMinInput.value);
