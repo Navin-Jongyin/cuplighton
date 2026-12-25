@@ -438,10 +438,6 @@
                 descEl.style.marginBottom = '0.5rem';
                 descEl.textContent = product.description || 'Premium lighting solution';
 
-                const priceEl = document.createElement('span');
-                priceEl.className = 'product-price';
-                priceEl.textContent = `฿${Number(product.price || 0).toLocaleString()}`;
-
                 const btn = document.createElement('button');
                 btn.className = 'btn btn-primary';
                 btn.style.width = '100%';
@@ -449,7 +445,6 @@
 
                 infoWrap.appendChild(nameEl);
                 infoWrap.appendChild(descEl);
-                infoWrap.appendChild(priceEl);
                 infoWrap.appendChild(btn);
 
                 article.appendChild(imageWrap);

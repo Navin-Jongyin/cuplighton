@@ -1326,16 +1326,8 @@ nav {
     overflow: hidden;
 }
 
-.product-price {
-    display: block;
-    font-size: 0.95rem;
-    font-weight: 500;
-    color: var(--text-primary);
-    margin-bottom: 1rem;
-    margin-top: auto;
-}
-
 .product-card .btn-primary {
+    margin-top: auto;
     width: 100%;
     padding: 0.8rem 1rem;
     background: transparent;
