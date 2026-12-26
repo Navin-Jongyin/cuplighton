@@ -240,7 +240,6 @@
             </div>
             <div class="modal-details">
                 <h2 id="modal-title">Product Name</h2>
-                <div class="price" id="modal-price">฿0.00</div>
                 <div class="description" id="modal-description">Product description goes here.</div>
                 <div class="modal-actions">
                     <button id="modal-datasheet-btn" class="btn btn-primary" style="width: 100%;">Download Datasheet</button>
@@ -325,7 +324,6 @@
         const modalNextBtn = document.getElementById('modal-next');
         const modalImgCounter = document.getElementById('modal-img-counter');
         const modalTitle = document.getElementById('modal-title');
-        const modalPrice = document.getElementById('modal-price');
         const modalDesc = document.getElementById('modal-description');
         const datasheetBtn = document.getElementById('modal-datasheet-btn');
         const manualBtn = document.getElementById('modal-manual-btn');
@@ -549,7 +547,6 @@
             }
 
             modalTitle.textContent = product.name;
-            modalPrice.textContent = `฿${Number(product.price).toLocaleString()}`;
             modalDesc.textContent = product.description || 'No description available for this premium lighting product.';
             
             const pdfUrl = safeUrl(product.pdf);

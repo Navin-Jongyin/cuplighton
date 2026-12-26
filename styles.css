@@ -2483,16 +2483,7 @@ nav {
 .modal-details h2 {
     font-size: clamp(1.75rem, 3vw, 2.4rem);
     font-weight: 300;
-    margin-bottom: 0.75rem;
-}
-
-.modal-details .price {
-    font-size: 1.25rem;
-    font-weight: 400;
-    color: var(--text-primary);
-    margin-bottom: 1.75rem;
-    padding-bottom: 1.75rem;
-    border-bottom: 1px solid var(--border);
+    margin-bottom: 1.5rem;
 }
 
 .modal-details .description {
