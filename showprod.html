@@ -420,6 +420,20 @@
       background: var(--danger);
     }
 
+    /* Product colors */
+    .color-row { border: 1px solid var(--border-color); padding: 0.85rem; margin-bottom: 0.75rem; }
+    .color-row-head { display: flex; align-items: center; gap: 0.6rem; }
+    .color-row-head .color-name { flex: 1; min-width: 0; }
+    .color-row-head .btn { flex: none; }
+    .color-swatch-input { flex: none; width: 46px; height: 46px; padding: 4px; cursor: pointer; }
+    .color-hint { color: var(--text-muted); font-size: 0.85rem; margin: 0.75rem 0 0; }
+    .color-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; margin-top: 0.5rem; }
+    .color-photo { position: relative; aspect-ratio: 1; padding: 0; border: 1px solid var(--border-color); background: var(--bg-page); cursor: pointer; overflow: hidden; }
+    .color-photo img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0.55; }
+    .color-photo[aria-pressed="true"] { outline: 2px solid var(--border-strong); }
+    .color-photo[aria-pressed="true"] img { opacity: 1; }
+    .color-photo[aria-pressed="true"]::after { content: "\2713"; position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; font-size: 12px; line-height: 20px; text-align: center; background: var(--bg-dark); color: #ffffff; }
+
     /* Product Grid */
     .filter-bar {
       display: flex;
@@ -752,6 +766,11 @@
         <div id="imagePreviewContainer" class="img-preview-box"></div>
       </div>
 
+      <div class="form-group">
+        <label>Colors (optional)</label>
+        <div id="colorEditor"></div>
+      </div>
+
       <div class="form-row form-group">
         <div>
           <label>PDF Specifications</label>
@@ -952,6 +971,11 @@
         </label>
         <input type="file" id="edit-imageFile" multiple accept="image/*" style="display:none">
         <div id="edit-image-preview" class="img-preview-box"></div>
+      </div>
+
+      <div class="form-group">
+        <label>Colors (optional)</label>
+        <div id="edit-colorEditor"></div>
       </div>
 
       <div class="form-group">
@@ -1303,6 +1327,7 @@
       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
     import { uploadPhotos, mergeVariants, needsOptimizing, optimizeExisting } from "./image-upload.js";
     import { pickVariant } from "./image-variants.js";
+    import { createColorEditor } from "./color-editor.js";
     import { listRecords, deleteRecord, openReport, referenceOf, findApplication, findConnector, recordItems, modelOf, quantityOf, totalOf, formatNumber, formatDate } from "./strip-light.js";
 
     // Nothing below runs, and the page stays hidden, until an admin is logged in.
@@ -1365,6 +1390,8 @@
     const imageFileInput    = document.getElementById("imageFile");
     const previewContainer  = document.getElementById("imagePreviewContainer");
     let selectedFiles = [];
+    const addColors = createColorEditor(document.getElementById("colorEditor"),
+      () => selectedFiles.map(file => ({ key: file })));
 
     categorySelect.addEventListener("change", () =>
       fillSubcategories(subcategorySelect, categorySelect.value));
@@ -1374,11 +1401,11 @@
         if (!selectedFiles.find(x => x.name === f.name)) selectedFiles.push(f);
       });
       imageFileInput.value = "";
-      renderPreviews(previewContainer, selectedFiles,
-        idx => { selectedFiles.splice(idx, 1); renderPreviews(previewContainer, selectedFiles, arguments.callee); }
-      );
+      renderPreviews(previewContainer, selectedFiles, addColors.refresh);
+      addColors.refresh();
     });
 
+    // `onRemove` runs after a photo has been taken out of `files`.
     function renderPreviews(container, files, onRemove) {
       container.innerHTML = "";
       files.forEach((file, index) => {
@@ -1391,6 +1418,7 @@
           item.querySelector(".remove-img").addEventListener("click", () => {
             files.splice(index, 1);
             renderPreviews(container, files, onRemove);
+            onRemove();
           });
           container.appendChild(item);
         };
@@ -1529,6 +1557,7 @@
       document.getElementById("manualFile").value = "";
       selectedFiles = [];
       previewContainer.innerHTML = "";
+      addColors.set([]);
     }
 
     document.getElementById("clearBtn").addEventListener("click", clearAddForm);
@@ -1547,12 +1576,18 @@
         toast("Please fill in all required fields and select at least one image.", { type: "error" });
         return;
       }
+      if (addColors.problem()) {
+        toast(addColors.problem(), { type: "error" });
+        return;
+      }
 
       const btn = document.getElementById("addBtn");
       btn.textContent = "Uploading..."; btn.disabled = true;
 
       try {
-        const { urls: imageUrls, variantMap } = await uploadPhotos(storage, "products", selectedFiles);
+        const files = [...selectedFiles];
+        const { urls: imageUrls, variantMap } = await uploadPhotos(storage, "products", files);
+        const colors = addColors.value(new Map(files.map((file, i) => [file, imageUrls[i]])));
 
         let pdfUrl = "";
         if (pdfFile) {
@@ -1571,7 +1606,7 @@
         await addDoc(collection(db, "products"), {
           name, price: Number(price), description, category, subcategory,
           images: imageUrls, image: imageUrls[0], pdf: pdfUrl, manual: manualUrl,
-          imageVariants: variantMap
+          imageVariants: variantMap, colors
         });
 
         // Reset
@@ -1598,6 +1633,10 @@
     let existingImages  = []; // URLs still kept
     let editVariants    = {}; // resized copies of existingImages (imageVariants)
     let newEditFiles    = []; // new File objects to upload
+    const editColors = createColorEditor(document.getElementById("edit-colorEditor"), () => [
+      ...existingImages.map(url => ({ key: url, src: safeUrl(pickVariant({ imageVariants: editVariants }, url, 400)) })),
+      ...newEditFiles.map(file => ({ key: file })),
+    ]);
 
     editCatSelect.addEventListener("change", () =>
       fillSubcategories(editSubSelect, editCatSelect.value));
@@ -1607,7 +1646,8 @@
         if (!newEditFiles.find(x => x.name === f.name)) newEditFiles.push(f);
       });
       editImgInput.value = "";
-      renderPreviews(editImgPreview, newEditFiles, () => {});
+      renderPreviews(editImgPreview, newEditFiles, editColors.refresh);
+      editColors.refresh();
     });
 
     function openEditModal(item) {
@@ -1629,6 +1669,7 @@
       // Render existing images with remove buttons
       const existingContainer = document.getElementById("edit-existing-images");
       renderExistingImages(existingContainer);
+      editColors.set(item.colors);
 
       editModal.classList.add("open");
     }
@@ -1653,6 +1694,7 @@
         removeBtn.addEventListener("click", () => {
           existingImages.splice(i, 1);
           renderExistingImages(container);
+          editColors.refresh();
         });
         container.appendChild(item);
       });
@@ -1674,13 +1716,19 @@
         toast("Please fill in all required fields.", { type: "error" });
         return;
       }
+      if (editColors.problem()) {
+        toast(editColors.problem(), { type: "error" });
+        return;
+      }
 
       const btn = document.getElementById("saveBtn");
       btn.textContent = "Saving..."; btn.disabled = true;
 
       try {
         // Upload any new images
-        const { urls: newUrls, variantMap } = await uploadPhotos(storage, "products", newEditFiles);
+        const files = [...newEditFiles];
+        const { urls: newUrls, variantMap } = await uploadPhotos(storage, "products", files);
+        const colors = editColors.value(new Map(files.map((file, i) => [file, newUrls[i]])));
 
         const finalImages = [...existingImages, ...newUrls];
 
@@ -1703,7 +1751,8 @@
           name, price: Number(price), description, category, subcategory,
           images: finalImages,
           image: finalImages[0] || "",
-          imageVariants: mergeVariants(editVariants, finalImages, variantMap)
+          imageVariants: mergeVariants(editVariants, finalImages, variantMap),
+          colors
         };
 
         // Only overwrite PDF if a new one was uploaded

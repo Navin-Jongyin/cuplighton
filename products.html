@@ -241,6 +241,10 @@
             <div class="modal-details">
                 <h2 id="modal-title">Product Name</h2>
                 <div class="description" id="modal-description">Product description goes here.</div>
+                <div class="modal-colors" id="modal-colors" hidden>
+                    <p class="modal-colors-label">Color: <span id="modal-color-name" aria-live="polite"></span></p>
+                    <div class="color-options" id="modal-color-list" role="group" aria-label="Color"></div>
+                </div>
                 <div class="modal-actions">
                     <button id="modal-datasheet-btn" class="btn btn-primary" style="width: 100%;">Download Datasheet</button>
                     <button id="modal-manual-btn" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">Installation Manual</button>
@@ -325,6 +329,9 @@
         const modalImgCounter = document.getElementById('modal-img-counter');
         const modalTitle = document.getElementById('modal-title');
         const modalDesc = document.getElementById('modal-description');
+        const modalColors = document.getElementById('modal-colors');
+        const modalColorName = document.getElementById('modal-color-name');
+        const modalColorList = document.getElementById('modal-color-list');
         const datasheetBtn = document.getElementById('modal-datasheet-btn');
         const manualBtn = document.getElementById('modal-manual-btn');
         const closeBtn = document.getElementById('close-modal');
@@ -501,13 +508,8 @@
             renderProducts();
         });
 
-        function openQuickView(product) {
-            // Support both images[] array (new) and image string (legacy)
-            const images = (product.images && product.images.length > 0)
-                ? product.images
-                : (product.image ? [product.image] : []);
-
-            // Populate image carousel
+        // Fills the popup's photo carousel, starting at the first photo.
+        function showModalImages(product, images) {
             modalImgTrack.innerHTML = '';
             images.forEach((url, i) => {
                 const img = document.createElement('img');
@@ -545,6 +547,43 @@
                 modalNextBtn.style.display = 'none';
                 modalImgCounter.style.display = 'none';
             }
+        }
+
+        // Color choices in the popup (colors are set up in the admin page).
+        // Choosing one shows only its photos; choosing it again shows all.
+        function renderColorOptions(product, images) {
+            const colors = (Array.isArray(product.colors) ? product.colors : []).filter(c => c && c.name);
+            modalColors.hidden = colors.length === 0;
+            modalColorName.textContent = '';
+            const buttons = colors.map(color => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'color-option';
+                btn.title = color.name;
+                btn.setAttribute('aria-label', color.name);
+                btn.setAttribute('aria-pressed', 'false');
+                if (/^#[0-9a-f]{6}$/i.test(color.hex)) btn.style.backgroundColor = color.hex;
+                btn.addEventListener('click', () => {
+                    const selected = btn.getAttribute('aria-pressed') !== 'true';
+                    buttons.forEach(b => b.setAttribute('aria-pressed', String(selected && b === btn)));
+                    modalColorName.textContent = selected ? color.name : '';
+                    // A color without photos of its own keeps all photos visible.
+                    const own = images.filter(url => (color.images || []).includes(url));
+                    showModalImages(product, selected && own.length ? own : images);
+                });
+                return btn;
+            });
+            modalColorList.replaceChildren(...buttons);
+        }
+
+        function openQuickView(product) {
+            // Support both images[] array (new) and image string (legacy)
+            const images = (product.images && product.images.length > 0)
+                ? product.images
+                : (product.image ? [product.image] : []);
+
+            showModalImages(product, images);
+            renderColorOptions(product, images);
 
             modalTitle.textContent = product.name;
             modalDesc.textContent = product.description || 'No description available for this premium lighting product.';

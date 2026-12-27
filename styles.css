@@ -2493,6 +2493,39 @@ nav {
     margin-bottom: 2.5rem;
 }
 
+.modal-colors {
+    margin-bottom: 2rem;
+}
+
+.modal-colors-label {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.75rem;
+}
+
+.modal-colors-label span {
+    color: var(--text-primary);
+}
+
+.color-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.color-option {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.color-option[aria-pressed="true"] {
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--text-primary);
+}
+
 .modal-actions .btn + .btn {
     background: transparent;
     color: var(--text-primary);
